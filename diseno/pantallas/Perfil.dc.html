@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Perfil y envíos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111111}a:hover{color:#1E6B3F}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #EEEEEC; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #111111; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+  <span style="font-size: 28px; font-weight: 800; letter-spacing: -0.03em">Perfil</span>
+
+  <div style="background: #FFFFFF; border-radius: 24px; padding: 16px; display: flex; align-items: center; gap: 14px">
+    <span style="width: 56px; height: 56px; border-radius: 999px; background: #12311F; color: #C9F05B; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center">RA</span>
+    <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 18px; font-weight: 800">Ramón Almonte</span><span style="font-size: 14px; color: #5A5A57">809 555 0142 · 2 fincas</span></span>
+    <button aria-label="Editar perfil" style="width: 44px; height: 44px; border-radius: 999px; border: 0; background: #F6F6F4; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"></path></svg></button>
+  </div>
+
+  <div style="background: #111111; color: #FFFFFF; border-radius: 24px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 13px; font-weight: 600; color: #BDBDB8">Envíos al servidor</span>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 24px; font-weight: 800; color: #C9F05B">48</span><span style="font-size: 12px; color: #BDBDB8">Guardados</span></span>
+      <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 24px; font-weight: 800; color: #F2A65A">2</span><span style="font-size: 12px; color: #BDBDB8">Pendientes</span></span>
+      <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 24px; font-weight: 800; color: #F28B82">1</span><span style="font-size: 12px; color: #BDBDB8">Por revisar</span></span>
+    </div>
+    <span style="font-size: 13px; color: #DADAD5">Última conexión: hoy 6:52 a.m.</span>
+  </div>
+
+  <div style="background: #FFFFFF; border-radius: 24px; padding: 4px 16px; display: flex; flex-direction: column">
+    <a href="Revision.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; border-bottom: 1px solid #EEEEEC; font-size: 16px; font-weight: 600">Revisar cambios pendientes<span style="font-size: 13px; font-weight: 700; color: #A8261B">1</span></a>
+    <a href="Login.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; border-bottom: 1px solid #EEEEEC; font-size: 16px; font-weight: 600">Ayuda por WhatsApp<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1E6B3F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1.5-4A8 8 0 1 1 8 18.5z"></path></svg></a>
+    <a href="Onboarding.dc.html" style="min-height: 56px; display: flex; align-items: center; justify-content: space-between; text-decoration: none; font-size: 16px; font-weight: 600">Privacidad y mis datos<span style="font-size: 16px">›</span></a>
+  </div>
+
+  <div style="background: #FCEBDD; border-radius: 22px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 14px; line-height: 1.4; color: #6A3308"><strong>Tienes 2 cambios sin enviar.</strong> Conéctate para guardarlos antes de cerrar sesión.</span>
+    <button style="height: 48px; border-radius: 999px; border: 0; background: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 700; color: #6A3308">Cerrar sesión</button>
+  </div>
+
+  <nav aria-label="Principal" style="position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); background: #111111; border-radius: 999px; padding: 6px; display: flex; gap: 4px; box-shadow: 0 12px 30px rgba(0,0,0,.25)">
+    <a href="Inicio.dc.html" aria-label="Inicio" style="width: 52px; height: 52px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg></a>
+    <a href="NuevaFinca.dc.html" aria-label="Fincas" style="width: 52px; height: 52px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2z"></path><path d="M9 4v14M15 6v14"></path></svg></a>
+    <a href="Agenda.dc.html" aria-label="Agenda" style="width: 52px; height: 52px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></a>
+    <a href="Finanzas.dc.html" aria-label="Finanzas" style="width: 52px; height: 52px; border-radius: 999px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6M12 3v18"></path></svg></a>
+    <a href="Perfil.dc.html" aria-label="Perfil" style="width: 52px; height: 52px; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"></path></svg></a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

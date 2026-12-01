@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PC · Entrar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111111}a:hover{color:#1E6B3F}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #EEEEEC; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #111111; display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; box-sizing: border-box">
+  <section aria-hidden="true" style="flex: 1 1 420px; min-height: 420px; position: relative; overflow: hidden; border-radius: 32px; background: #12311F; color: #FFFFFF; padding: 40px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between">
+    <svg viewBox="0 0 600 860" preserveAspectRatio="xMidYMid slice" style="position: absolute; inset: 0; width: 100%; height: 100%">
+      <g stroke="#1E6B3F" stroke-width="14" stroke-linecap="round" fill="none">
+        <path d="M-40 160 Q 300 70 640 190"></path><path d="M-40 230 Q 300 140 640 260"></path><path d="M-40 300 Q 300 210 640 330"></path>
+        <path d="M-40 370 Q 300 280 640 400"></path><path d="M-40 440 Q 300 350 640 470"></path><path d="M-40 510 Q 300 420 640 540"></path>
+        <path d="M-40 580 Q 300 490 640 610"></path><path d="M-40 650 Q 300 560 640 680"></path><path d="M-40 720 Q 300 630 640 750"></path>
+      </g>
+      <path d="M140 330 L390 250 L500 390 L420 560 L170 520 Z" fill="rgba(201,240,91,0.16)" stroke="#C9F05B" stroke-width="3" stroke-dasharray="10 8"></path>
+      <g fill="#C9F05B"><circle cx="140" cy="330" r="8"></circle><circle cx="390" cy="250" r="8"></circle><circle cx="500" cy="390" r="8"></circle><circle cx="420" cy="560" r="8"></circle><circle cx="170" cy="520" r="8"></circle></g>
+    </svg>
+    <div style="position: relative; display: flex; align-items: center; gap: 10px">
+      <span style="width: 40px; height: 40px; border-radius: 12px; background: #C9F05B; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#12311F" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"></path><path d="M5 19 13 11"></path></svg></span>
+      <span style="font-size: 17px; font-weight: 800; letter-spacing: 0.02em">CERTIC AGRO</span>
+    </div>
+    <div style="position: relative; display: flex; flex-direction: column; gap: 12px; max-width: 460px">
+      <span style="font-size: 44px; line-height: 1.05; font-weight: 800; letter-spacing: -0.03em">Tu finca, organizada también en la computadora.</span>
+      <span style="font-size: 17px; line-height: 1.5; color: #DDEBD8">Los mismos datos que en tu teléfono: agenda, gastos y ventas.</span>
+    </div>
+  </section>
+
+  <main style="flex: 1 1 420px; display: flex; align-items: center; justify-content: center; padding: 20px 0">
+    <form style="width: 100%; max-width: 440px; background: #FFFFFF; border-radius: 32px; padding: 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 32px rgba(0,0,0,.06)">
+      <div style="display: flex; flex-direction: column; gap: 6px">
+        <h1 style="margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -0.03em">Entrar</h1>
+        <p style="margin: 0; font-size: 16px; line-height: 1.5; color: #5A5A57">Con el teléfono y el PIN que te dio CERTIC.</p>
+      </div>
+
+      <div role="tablist" aria-label="Tipo de cuenta" style="background: #EEEEEC; border-radius: 999px; padding: 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px">
+        <button type="button" role="tab" aria-selected="true" style="height: 42px; border: 0; border-radius: 999px; background: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 700; color: #111111">Productor</button>
+        <button type="button" role="tab" aria-selected="false" style="height: 42px; border: 0; border-radius: 999px; background: transparent; font-family: inherit; font-size: 14px; font-weight: 600; color: #3F3F3C">Equipo CERTIC</button>
+      </div>
+
+      <label style="display: flex; flex-direction: column; gap: 6px">
+        <span style="font-size: 14px; font-weight: 700">Teléfono</span>
+        <input type="tel" value="809 555 0142" style="height: 56px; border: 1px solid #D6D6D2; border-radius: 16px; padding: 0 16px; font-family: inherit; font-size: 17px; font-weight: 600; color: #111111; background: #FFFFFF; outline-color: #111111">
+      </label>
+
+      <label style="display: flex; flex-direction: column; gap: 6px">
+        <span style="display: flex; justify-content: space-between; font-size: 14px; font-weight: 700">PIN de 6 números<a href="Perfil.dc.html" style="font-size: 13px; font-weight: 600; color: #1E6B3F">Olvidé mi PIN</a></span>
+        <input type="password" inputmode="numeric" maxlength="6" value="123456" style="height: 56px; border: 1px solid #D6D6D2; border-radius: 16px; padding: 0 16px; font-family: inherit; font-size: 22px; letter-spacing: 0.4em; color: #111111; background: #FFFFFF; outline-color: #111111">
+      </label>
+
+      <label style="display: flex; align-items: center; gap: 10px; font-size: 15px; color: #3F3F3C">
+        <input type="checkbox" style="width: 20px; height: 20px; accent-color: #111111">
+        Esta es mi computadora (mantener la sesión)
+      </label>
+
+      <a href="PCResumen.dc.html" style="height: 56px; border-radius: 999px; background: #111111; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center">Entrar</a>
+
+      <div style="background: #F6F6F4; border-radius: 16px; padding: 12px 14px; display: flex; gap: 10px; align-items: flex-start">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5A5A57" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 2px"><rect x="4" y="10" width="16" height="11" rx="2"></rect><path d="M8 10V7a4 4 0 0 1 8 0v3"></path></svg>
+        <span style="font-size: 13px; line-height: 1.45; color: #3F3F3C">El equipo CERTIC entra además con un código de verificación (MFA). En computadoras compartidas, no marques "mantener la sesión".</span>
+      </div>
+
+      <a href="PCAdmin.dc.html" style="align-self: center; font-size: 14px; font-weight: 600; color: #111111">¿No tienes cuenta? Escríbele a CERTIC por WhatsApp</a>
+    </form>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1733 @@
+CERTIC AGRO | Documentos para revisión independiente
+Corte del 1 de diciembre de 2026 · República Dominicana
+
+ENCARGO PARA CLAUDE
+
+Evalúa si el diseño de CERTIC AGRO está listo para desarrollo privado, piloto con productores y registro público. Emite un dictamen independiente para cada etapa.
+
+Contrasta arquitectura y stack, modelo de datos y redundancia, integridad de costos y cosechas, sincronización sin señal, GPS, roles, QR, privacidad, auditoría, respaldo y recuperación. Revisa también UX/UI rural, accesibilidad, aprobación agronómica, operación y costos de lanzamiento.
+
+Para cada hallazgo indica archivo y sección, escenario que afectaría al productor o al equipo, gravedad, cambio concreto, responsable y prueba de aceptación. Si una observación histórica ya quedó resuelta en el diseño actual, identifícala y explica qué prueba de implementación falta. Cierra con las tres primeras entregas que priorizarías y los bloqueos para el piloto.
+
+La arquitectura, la especificación operativa y el acta de QA contienen el criterio vigente. El ensayo SQL aporta evidencia de un modelo temporal reducido. El acta registra 16 comprobaciones relacionales aprobadas y 15 escenarios pendientes de verificar en el producto. Los últimos dos documentos conservan versiones anteriores. Las referencias A y S dentro de la revisión histórica remiten a los anexos de aquella edición.
+
+ORDEN DE LECTURA
+1. Arquitectura vigente — certic-agro-estructura.md
+2. Seguridad y operación vigentes — docs/seguridad-y-operacion.md
+3. Dictamen de QA vigente — docs/acta-qa-para-desarrollo.md
+4. Ensayo relacional de referencia — qa/contrato-relacional.sql
+5. Revisión histórica anterior al cierre de diseño de QA — docs/revision-de-produccion-para-claude.md
+6. Informe PDF histórico de arquitectura y lanzamiento — output/pdf/certic-agro-informe-de-arquitectura-y-lanzamiento.pdf
+
+
+
+En esta copia de lectura, los archivos Markdown y SQL se presentan como texto. El PDF se presenta por páginas en texto extraído. El ZIP conserva el PDF con su maquetación y los demás archivos en su formato original.
+
+
+===== INICIO DEL DOCUMENTO 1 | certic-agro-estructura.md | Arquitectura vigente =====
+# CERTIC AGRO — Estructura del proyecto (Fase 1: Productor)
+
+## Alcance de la Fase 1
+
+El productor es el primer usuario con cuenta de negocio. El colaborador consulta una tarea por enlace y el equipo interno opera los permisos, el soporte y las fichas. Los perfiles comerciales de suplidores y compradores y la venta de fincas vienen después.
+
+1. Registro e inicio de sesión (teléfono o correo).
+2. Fincas: dibujar el lindero en el mapa (tocando puntos o caminando con GPS), calcular el área en m² y en **tareas** (1 tarea = 628.86 m²).
+3. Lotes: áreas delimitadas dentro de cada finca.
+4. Agenda de producción: tareas (abono, fertilización, deshierbe, corte, etc.) que se comparten con los colaboradores por link o QR.
+5. Costos y cosechas por finca, lote y ciclo. Mostrar el valor estimado de la producción. El margen requiere ventas registradas y una regla de asignación de costos.
+6. Plantillas de nutrición por cultivo (cargadas por el equipo, validadas por un agrónomo).
+7. Una sesión ya habilitada permite capturar fincas, lotes y labores sin señal. La primera autenticación, la emisión o revocación de enlaces y las decisiones administrativas requieren conexión. Al reconectar, el servidor comprueba de nuevo los permisos.
+
+La [especificación de roles, auditoría y operación](docs/seguridad-y-operacion.md) define quién autoriza cada acción, qué se registra y cómo probarlo. Las rutas y los esquemas de este documento representan la arquitectura propuesta.
+
+El [acta de QA para desarrollo](docs/acta-qa-para-desarrollo.md) reúne la cobertura, el resultado del ensayo SQL y los criterios para cada entrega. La [estrategia de redundancia física](docs/seguridad-y-operacion.md#redundancia-física-y-recuperación) cubre réplicas, copias y recuperación.
+
+---
+
+## Stack
+
+| Parte | Tecnología |
+|---|---|
+| App móvil | React Native + Expo (expo-router), TypeScript |
+| Web | Next.js (App Router), TypeScript |
+| Backend | Supabase (Postgres + PostGIS + Auth + Storage) |
+| Offline | PowerSync (SQLite local ↔ Supabase) |
+| Mapas | MapLibre (react-native: @maplibre/maplibre-react-native) + imágenes satelitales de Esri |
+| Área | @turf/area, @turf/helpers |
+| GPS | expo-location |
+| QR | react-native-qrcode-svg |
+| Notificaciones | expo-notifications (luego WhatsApp Cloud API) |
+| Builds | EAS Build + EAS Update |
+
+---
+
+## Estructura de carpetas
+
+```
+certic-agro/
+├── mobile/                         # App del productor (Expo)
+│   ├── app/                        # Rutas (expo-router)
+│   │   ├── _layout.tsx             # Providers: Supabase, PowerSync, tema
+│   │   ├── (auth)/
+│   │   │   ├── login.tsx
+│   │   │   └── registro.tsx
+│   │   └── (tabs)/
+│   │       ├── _layout.tsx         # Tabs: Inicio, Fincas, Agenda, Costos, Perfil
+│   │       ├── index.tsx           # Inicio: resumen, próximas tareas, clima
+│   │       ├── fincas/
+│   │       │   ├── index.tsx       # Lista de fincas
+│   │       │   ├── nueva.tsx       # Dibujar finca en el mapa
+│   │       │   ├── [id].tsx        # Detalle: mapa, lotes, área, costos
+│   │       │   └── [id]/lote-nuevo.tsx
+│   │       ├── agenda/
+│   │       │   ├── index.tsx       # Calendario/lista de tareas
+│   │       │   ├── nueva.tsx
+│   │       │   └── [id].tsx        # Detalle + botón compartir (QR/link)
+│   │       ├── costos/
+│   │       │   ├── index.tsx       # Gastos, cosechas y rentabilidad
+│   │       │   └── nuevo.tsx
+│   │       └── perfil.tsx
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── map/
+│   │   │   │   ├── FincaMap.tsx        # Mapa satelital con polígonos
+│   │   │   │   ├── DrawPolygon.tsx     # Dibujar tocando puntos
+│   │   │   │   └── WalkPerimeter.tsx   # Grabar lindero caminando con GPS
+│   │   │   ├── tareas/TareaCard.tsx
+│   │   │   ├── QrCompartir.tsx
+│   │   │   └── ui/                     # Botones, inputs, tarjetas
+│   │   ├── lib/
+│   │   │   ├── supabase.ts
+│   │   │   ├── powersync.ts            # Conexión y conector de subida
+│   │   │   ├── area.ts                 # m² ↔ tareas con Turf
+│   │   │   └── clima.ts                # Open-Meteo
+│   │   ├── db/
+│   │   │   └── schema.ts               # Datos y columnas autorizados para esta cuenta
+│   │   ├── hooks/
+│   │   │   ├── useFincas.ts
+│   │   │   ├── useTareas.ts
+│   │   │   ├── useUbicacion.ts
+│   │   │   └── useSync.ts              # Estado online/offline
+│   │   ├── types/                      # Tipos compartidos
+│   │   └── theme/                      # Colores, tipografía
+│   ├── app.config.ts
+│   └── eas.json
+│
+├── web/                            # Next.js
+│   └── app/
+│       ├── t/page.tsx              # Entrada pública al QR, con ruta fija
+│       ├── admin/
+│       │   ├── productores/page.tsx
+│       │   ├── plantillas/page.tsx # Cargar plantillas de nutrición
+│       │   └── cultivos/page.tsx
+│       └── login/page.tsx
+│
+├── docs/seguridad-y-operacion.md   # Roles, registros, responsables y pruebas de salida
+└── supabase/
+    ├── migrations/
+    │   └── 0001_init.sql
+    ├── seed.sql                    # Datos ficticios para desarrollo y pruebas
+    ├── tests/                      # Pruebas de permisos, integridad y auditoría
+    └── powersync/                  # Configuración versionada de Sync Streams
+```
+
+---
+
+## Modelo de datos para desarrollo
+
+PostgreSQL conserva los hechos confirmados. El móvil registra cambios pendientes por cuenta. Cada dato tiene un origen de escritura y las copias tienen una regla explícita de reconstrucción. Los nombres siguientes constituyen el contrato lógico para las migraciones. El [ensayo relacional](qa/contrato-relacional.sql) comprueba un subconjunto con datos sintéticos.
+
+### Entidades y alcance
+
+| Entidades | Datos que conserva el servidor | Regla de integridad |
+|---|---|---|
+| `perfiles` y Auth | Perfil privado enlazado por UUID a la cuenta. Auth conserva el teléfono o correo verificados. El perfil contiene el nombre visible y, si se necesita, una referencia al municipio. | Alta repetida devuelve el perfil existente. Obtener provincia del municipio en el catálogo territorial. Un teléfono alternativo requiere finalidad y verificación propias. Para la baja, revocar accesos y procesar fincas antes de eliminar la identidad. |
+| `fincas`, `lotes` | La finca tiene responsable operativo, nombre y estado. El lote pertenece a una finca. Cada uno tiene su historial de linderos. | El responsable gestiona el registro de campo. La titularidad legal requiere acreditación aparte. En fase 1 el padre de un lote es inmutable. Cambiar de arrendatario abre un procedimiento explícito de archivo o transferencia autorizada y auditada. |
+| `cultivos`, `ciclos` | El catálogo identifica especie y, donde corresponda, variedad. Cada ciclo apunta a un cultivo y a **un único destino**, finca completa o lote. Incluye apertura, cierre y superficie efectiva de ese ciclo. | Una rotación crea otro ciclo. Finca y lote obtienen sus cultivos activos consultando ciclos. El histórico conserva su superficie aun si se corrige el lindero actual. Cierre igual o posterior a apertura. |
+| `tareas` | Nombre, tipo, fecha civil de trabajo, estado, responsable descriptivo opcional y un único destino entre finca, lote o ciclo. | Dueño y ascendencia se resuelven desde el destino. Sólo el productor autorizado cambia el estado. Al completar se fija fecha del servidor. Reabrir requiere motivo auditado y conserva el evento anterior. |
+| `costos` | Monto decimal en RD$, categoría, fecha, motivo de corrección y un único destino entre finca, lote, ciclo o tarea. | Un costo de labor hereda su contexto. Un gasto general permanece en la finca hasta que se acuerde reparto. Sumar cada costo por su identificador exactamente una vez. El piloto acepta importes positivos y registra las correcciones mediante revisiones. |
+| `cosechas`, `unidades` | Cantidad, unidad, fecha y un único destino entre finca, lote o ciclo. Una presentación comercial puede registrar su equivalencia medida y la unidad base. El precio de referencia es opcional, con moneda y fecha. | Cantidades finitas y positivas. Si aún se desconoce el ciclo, la captura de finca/lote queda «Pendiente de asignar». Asignarla al ciclo actualiza la misma cosecha dentro de su finca, con revisión y auditoría. Conservar la equivalencia histórica. |
+| `fichas`, `versiones_ficha`, `decisiones_ficha` | Cultivo, etapa, condiciones de aplicabilidad, fuente, cantidad/unidad/base, autor, vigencia y revisión profesional. Una asignación enlaza labor y versión exacta. | Un borrador es privado. La aprobación identifica al profesional habilitado y a la versión. Las versiones publicadas son inmutables. El retiro conserva el historial e impide nuevas asignaciones en línea. En el piloto las nuevas asignaciones de fichas requieren conexión. |
+| `asignaciones_rol`, `acreditaciones`, `casos_soporte`, `enlaces_tarea` | Identidad, alcance, autorización y vigencia de cada acto en su tabla. El enlace referencia la tarea, los campos públicos y la huella del secreto. | Mantener separados permiso, acreditación y propiedad registral. Autorizar en servidor con el estado vigente. Excluir estas tablas privadas de la descarga general al móvil. |
+| `operaciones`, `eventos_auditoria`, archivos | Identificar el comando por cuenta e ID, guardar su huella canónica, resultado y revisión. El evento conserva actor, recurso y motivo. Los archivos se identifican por clave de objeto y versión en metadatos privados. | Confirmar escritura, recibo y evento crítico en una transacción. Los reenvíos idénticos devuelven el resultado anterior. Un ID reutilizado con otro contenido produce conflicto. Un archivo se vuelve disponible después de verificar el objeto y su autorización. |
+
+### Redundancia lógica y consultas
+
+- **Destino único.** Usar FK independientes hacia los destinos permitidos y una restricción de fila `CHECK (num_nonnulls(...) = 1)` sobre ellas. Cada referencia sigue una cadena acíclica hasta una sola finca. Una vista puede devolver finca, lote y ciclo para lectura. En las tablas de hechos existe un solo campo de destino no nulo. Evitar una pareja genérica «tipo + ID» sin FK. Autorizar en servidor tanto el alcance actual como el propuesto antes de reasignar.
+- **Reasignaciones.** Mantener la ascendencia estable cuando ya haya actividad dependiente. Para una corrección de clasificación en la misma finca, bloquear o versionar el recurso, validar el estado de sus padres y conservar el antes y el después. El traslado entre fincas queda fuera de la edición ordinaria. Archivar un padre excluye toda su rama de nuevas operaciones y concesiones. Restaurar exige revisar los permisos vigentes.
+- **Geometría y área.** Aceptar GeoJSON como entrada de intercambio, validar longitud/latitud WGS84, anillos, vértices y cobertura del lote. Conservar **una geometría PostGIS por revisión** en la historia de finca o lote. Derivar GeoJSON de salida y área en m² desde esa misma geometría mediante `ST_Area` sobre `geography`. Mostrar tareas calculando m² / 628,86. Sólo redondear al presentar. El cambio de lindero vincula versión, operador, método, fecha y precisión. Un área declarada/documental queda etiquetada con su fuente. [PostGIS · área geográfica](https://postgis.net/docs/ST_Area.html)
+- **Proyecciones.** Si PowerSync necesita una proyección de pertenencia o un índice por productor, el servidor la calcula con los mismos vínculos. Una reconciliación compara origen y proyección y comprueba altas, cambios de alcance y archivados. Un desfase de permisos detiene la entrega de las filas afectadas. Usar el origen vigente al autorizar escrituras y accesos privilegiados.
+- **Identificadores y fechas.** UUID estable por entidad, ID distinto por operación y revisión creciente por cambio confirmado. Restringir fechas obligatorias y revisión en la base. Mantener la fecha agrícola local de la finca y los instantes de auditoría en UTC. Usar aritmética decimal y escala acordada para precios y cantidades. Evitar dos fuentes manuales de saldo, área, cultivo actual o teléfono verificado.
+- **Índices.** Medir consultas de fincas del productor, agenda por fecha, destinos FK, deduplicación y cobertura espacial. Usar índices B-tree por acceso ordinario y GiST para el predicado geográfico elegido. Registrar el plan con RLS activa, volumen de la cohorte y tamaño del índice antes de ampliar. Los índices o cachés tienen responsable y procedimiento de reconstrucción.
+- **Migración y compatibilidad.** Con datos iniciales vacíos, crear los contratos en el orden función–permiso–prueba. Si más adelante aparecen datos del boceto, inventariar y respaldar primero. Clasificar cada fila por el destino más específico coherente, aislar contradicciones para revisión y conservar importes, polígonos y UUID originales. Conciliar conteos, sumas por finca y huérfanos antes del cambio de lector. Mantener el formato anterior hasta que los clientes atrasados hayan enviado su cola o completado una conciliación asistida.
+
+### Escritura sin señal
+
+El cliente persiste el cambio y su comando en la misma transacción local, con cuenta, recurso, revisión base e identificador de operación. El servidor revalida identidad, alcance, estado del padre y campos admitidos. En una transacción reserva la clave única por cuenta y operación, aplica la revisión esperada, guarda el resultado y el evento crítico. Un timeout tras confirmar admite reenvío seguro. Un rechazo permanente queda visible para corregir y desbloquea trabajos independientes. Los hijos esperan al padre. Al reconectar dos linderos o importes divergentes, conservar las propuestas y pedir resolución.
+
+La cola permanece aislada por cuenta incluso al cerrar sesión. El dueño puede volver a autenticarse para enviarla. Si el dispositivo se pierde antes del primer envío, soporte no puede recuperar ese trabajo desde el servidor. Conservar marcas de borrado y recibos de deduplicación durante toda la ventana de reintentos admitida. Un cliente que la exceda pasa por conciliación y descarga completa antes de reanudar las escrituras pendientes. Bloquear el reenvío ciego de comandos cuya historia ya se haya depurado.
+
+---
+
+## Flujos clave
+
+**Dibujar finca**
+
+1. Mapa satelital centrado en la ubicación del productor.
+2. Modo A: toca los puntos del lindero. Modo B: "Caminar lindero", que graba un punto GPS cada X metros.
+3. Turf calcula el área → se muestra en tareas y m².
+4. Se guarda local (PowerSync) → se sube cuando hay señal.
+
+**Compartir tarea**
+
+1. El productor elige una tarea sincronizada, revisa los campos públicos y fija un vencimiento.
+2. El servidor comprueba la titularidad y el estado de la tarea, finca y lote, emite un enlace de lectura y conserva la huella del token. La app comparte el enlace por WhatsApp o QR.
+3. La web comprueba la concesión en cada lectura. Revocarla o archivar la tarea, finca o lote impide nuevas consultas. El productor puede seguir editando una tarea privada sin activar esta función.
+
+**Rentabilidad**
+
+- Mostrar cosecha física, gastos y valor estimado por ciclo. Cuando se incorporen ventas y cobros, distinguir lo vendido, lo cobrado y el margen según el costo asignado.
+
+---
+
+## Convenciones
+
+- Aplicaciones y contratos de cliente en TypeScript. Migraciones y ensayos relacionales en SQL. Configuración de entornos y sincronización versionada con cada entrega.
+- Interfaz en español dominicano sencillo, letras grandes, botones grandes (usuarios del campo).
+- Moneda RD$, área en tareas primero y m² después.
+- Nombres de tablas y campos en español, snake_case.
+- Componentes en PascalCase y hooks con `use`.
+
+---
+
+## Experiencia de uso y estados
+
+| Superficie | Recorrido mínimo y comportamiento ante error |
+|---|---|
+| Registro, recuperación y perfil | Confirmar contacto en línea, mostrar destino parcialmente oculto, permitir corrección y reenvío limitado. El alta se reanuda sin duplicar perfil. Mostrar usuario activo, ayuda, exportación y baja. Cerrar sesión conserva los pendientes bajo la cuenta de origen o permite su descarte explícito e informado. |
+| Inicio y agenda | Mostrar finca activa, próxima labor y pendientes de envío. Distinguir cuenta nueva, descarga en curso y fallo de descarga. «Labor» significa actividad y «tareas de terreno» indica superficie. Una notificación caducada o repetida no modifica la agenda. |
+| Mapa y lote | Admitir varias fincas, dibujo manual y recorrido con pausa, deshacer y revisión final. Si faltan teselas o se deniega GPS, mantener lista, captura manual y edición de vértices. En el piloto aceptar polígonos simples; compartir borde está permitido. Rechazar solape de interiores entre lotes productivos activos de la misma finca en la misma revisión, y validar también al cambiar el lindero padre. |
+| Guardado y conflicto | Anunciar «Guardado en este teléfono» sólo después del commit local; «Pendiente de envío» mientras esté en cola; «Guardado en el servidor» tras el acuse; «Requiere revisión» para un rechazo o conflicto. Conservar lo escrito y ofrecer la corrección específica. |
+| Enlace y panel interno | Previsualizar la vista exacta y el vencimiento. El enlace sólo permite lectura. Si la página perdió el secreto al recargarse, solicitar que se reabra el enlace original y volver a validar. La web interna exige sesión, MFA para funciones privilegiadas y autorización por acción. |
+| Costos y cosechas | Requerir importe/cantidad, moneda/unidad y destino inequívocos. Mostrar el valor decimal interpretado antes de guardar. «Sin valorar» conserva la cosecha física. Los gastos generales permanecen visibles por finca y fuera del margen por ciclo hasta que se apruebe reparto. |
+
+La web pública e interna tiene como objetivo WCAG 2.2 AA. Comprobar foco, teclado, contraste, lectura de errores y alternativas a gestos de arrastre. Probar TalkBack, VoiceOver para iOS habilitado, letra ampliada y visibilidad bajo sol en dispositivos reales. Las pruebas de campo del acta incluyen reconocer qué información se recuperaría en otro teléfono. [W3C · WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+
+## Entrega y dependencias
+
+Separar desarrollo, preproducción y producción, con credenciales, RLS, buckets, límites de gastos y canales de compilación propios. Las migraciones, reglas de descarga y el esquema SQLite se publican con versiones compatibles. Probar instalación limpia, actualización con cola pendiente y reversión de la app sin descartar escrituras aceptadas. En EAS, una actualización se dirige al runtime nativo compatible. El repositorio de desarrollo incorpora integración continua para migraciones, permisos y recorridos críticos. [Expo · compatibilidad de runtime](https://docs.expo.dev/eas-update/runtime-versions/)
+
+Acordar antes del uso comercial derechos de imágenes y descarga de teselas por zona, cobertura, atribución y costo. Clima y mensajería tienen activación independiente. Mostrar antigüedad del pronóstico y usar la menor precisión de ubicación necesaria. El registro público requiere atención de incidencias, restauración ensayada y vías de eliminación de cuenta de las tiendas donde se publique.
+
+## Orden de construcción
+
+1. **Cuenta y finca privada.** Entregar el alta, los permisos por fila y columna, el registro de cambios sensibles y las pruebas con dos productores ficticios. Comprobar la recuperación y la baja de cuenta con fincas asociadas. Los permisos internos y el acceso de soporte se verifican antes del primer uso privilegiado.
+2. **Jornada sin señal.** Dibujar finca y lote, cerrar la app, reconectar, repetir un envío y cambiar de cuenta en el mismo teléfono. Conciliar datos y eventos con el servidor.
+3. **Agenda y colaboración.** Entregar la agenda privada, después el enlace revocable. Verificar su caducidad y que ningún registro técnico conserve el token.
+4. **Costos y cosechas.** Conciliar importes y unidades por ciclo. Auditar las correcciones de costos.
+5. **Plantillas y administración.** Probar borrador, aprobación y retiro por versión. Validar acceso temporal de soporte y revisión independiente de permisos.
+6. **Piloto y apertura.** El piloto por invitación puede comenzar con las funciones aprobadas de los pasos 1 y 2 cuando se demuestren aislamiento, privacidad, guardia y recuperación. Activar los módulos siguientes por separado. La apertura pública requiere carga, compatibilidad y respuesta a incidentes verificadas. Evaluar los [criterios de salida](docs/seguridad-y-operacion.md#pruebas-de-salida). Incorporar clima y notificaciones después de validar el recorrido de campo.
+
+===== FIN DEL DOCUMENTO 1 | certic-agro-estructura.md =====
+
+
+===== INICIO DEL DOCUMENTO 2 | docs/seguridad-y-operacion.md | Seguridad y operación vigentes =====
+# CERTIC AGRO | Roles, auditoría y operación
+
+**Estado al 1 de diciembre de 2026.** La revisión inicial encontró un diseño SQL, cuatro nombres de rol y fechas de modificación. En la carpeta revisada no había configuración de captura, archivos de logs, políticas ejecutables ni resultados de pruebas. Esta especificación establece los controles propuestos y la evidencia con la que el equipo podrá verificarlos. Complementa la [arquitectura del proyecto](../certic-agro-estructura.md).
+
+## Modelo de acceso
+
+La cuenta identifica a la persona. El permiso define una acción sobre un recurso y su alcance. Una acreditación expresa qué documento o condición revisó CERTIC AGRO, quién lo revisó y hasta cuándo es válido. Una misma persona podrá producir, vender y comprar con una cuenta. Obtener una acreditación de suplidor nunca concede permisos administrativos.
+
+| Actor | Alcance y operaciones permitidas | Control y responsable |
+|---|---|---|
+| Productor | Gestiona sus propias fincas, lotes, labores, costos y cosechas. Decide qué tarea comparte y puede retirar el enlace. | El servidor deriva la cuenta de la sesión y comprueba titularidad y pertenencia en cada escritura. El alta crea el perfil de forma idempotente. |
+| Colaborador por QR | Lee los campos publicados de una tarea vigente. Puede recibir un enlace reenviado. | El productor concede y revoca la lectura. La apertura del enlace acredita uso de la concesión, sin identificar a la persona que lo abrió. Confirmar labores requerirá identidad y un permiso posterior. |
+| Editor de contenido | Prepara versiones de fichas en borrador. | El responsable editorial asigna la tarea. La edición de una ficha publicada produce un borrador nuevo. |
+| Agrónomo revisor | Aprueba o retira una versión concreta dentro de su especialidad. | La dirección técnica valida su habilitación. Para el piloto se propone un segundo profesional habilitado cuando el autor sea también el revisor asignado. |
+| Soporte | Consulta estado de cuenta, versión y códigos de error para atender un caso. El acceso excepcional a una finca se limita a los campos necesarios, en lectura. | Identidad individual, MFA, número de caso, autorización del productor y vencimiento. Se registran apertura, consulta y cierre. |
+| Administrador de accesos | Concede y revoca funciones internas. | MFA y autorización en servidor. Otro administrador habilitado aprueba las altas privilegiadas. Nadie se concede permisos a sí mismo. El alta inicial se documenta durante la provisión del entorno. |
+| Responsable de seguridad y auditor | Seguridad atiende alertas. El auditor consulta eventos y revisa los cambios de privilegios y accesos de soporte. | Lectura restringida, exportaciones autorizadas y auditadas. Los roles de aplicación carecen de permisos de edición o borrado del historial. |
+| Suplidor y comprador · fase comercial | El suplidor gestiona su catálogo y ofertas. El comprador consulta ofertas publicadas y gestiona sus propias solicitudes. | Verificación documental específica para el suplidor y acceso a pedidos limitado a las partes. Por defecto, las ubicaciones exactas y costos de producción siguen privados. |
+| Servicios técnicos | Autenticación, sincronización, emisión de QR y exportación de auditoría tienen identidades técnicas con un propósito concreto. | Ingeniería limita tablas, columnas y operaciones por servicio. Las credenciales privilegiadas permanecen en el servidor. QA usa cuentas ficticias en preproducción. |
+
+### Registros que sustentan los permisos
+
+- **Cuenta y asignaciones.** Mantener el perfil editable separado de las asignaciones de rol. Cada asignación identifica cuenta, permiso o rol, alcance, otorgante, aprobación cuando aplique, vigencia y revocación. El servidor vuelve a comprobar una asignación privilegiada al ejecutar la acción, incluso con una sesión anterior a su retiro.
+- **Acreditaciones y fichas.** Guardar sujeto acreditado, tipo, emisor, evidencia privada, revisor, estado y vigencia. Una aprobación agronómica vincula el identificador del profesional con una versión inmutable de la ficha. El catálogo del suplidor y la aprobación técnica tienen responsables distintos.
+- **Concesiones QR.** Registrar tarea, creador, campos públicos autorizados, huella del token aleatorio de alta entropía, caducidad y revocación. Usar la ruta fija `/t` con el secreto en el fragmento del enlace. El navegador lo envía al servicio de validación en el cuerpo de una petición HTTPS. Desactivar el registro de ese cuerpo, retirar el fragmento de la barra tras su lectura y evitar analítica de terceros y caché en esta vista. Comprobar también los logs del alojamiento y del proxy.
+- **Aplicación de permisos.** Habilitar RLS y permisos mínimos en cada tabla expuesta. Proteger las columnas reservadas y los documentos en almacenamiento privado. PowerSync filtra las descargas por cuenta. El servidor autoriza las subidas usando la identidad vigente. Excluir tablas internas de roles, auditoría, revisiones privadas y concesiones del conjunto que replica al móvil. Separar la cola y la base local por cuenta. [Supabase · seguridad por fila](https://supabase.com/docs/guides/database/postgres/row-level-security) · [PowerSync · autorización de descarga y escritura](https://docs.powersync.com/integrations/supabase/rls-and-sync-streams)
+
+## Qué registrar y quién lo usa
+
+| Registro | Pregunta que responde | Fuente y lectores |
+|---|---|---|
+| Autenticación | ¿Cuándo se inició o recuperó una sesión o cambió un factor de autenticación? | Supabase Auth para los eventos que efectivamente exponga el entorno. Seguridad y operadores autorizados. Comprobar cobertura de errores y plazo del plan contratado. [Supabase · registros de autenticación](https://supabase.com/docs/guides/auth/audit-logs) |
+| Auditoría de negocio | ¿Quién otorgó un permiso, cambió un costo, compartió una tarea o retiró una ficha? | El servidor registra la decisión con el cambio de negocio. Acceso restringido a seguridad y auditoría. El productor puede consultar una vista filtrada de su propia actividad. |
+| Seguridad | ¿Qué acción se denegó y qué regla la rechazó? ¿Se usó acceso excepcional o se exportó evidencia? | Servicio que toma la decisión, pasarela o proveedor según el canal. Seguridad investiga. Distinguir denegación conocida, recurso no visible y error técnico. |
+| Operación y sincronización | ¿Por qué una labor continúa pendiente tras volver la señal? ¿Falló una restauración? | App, conector y backend aportan versión, operación, duración, reintentos y código de resultado. Ingeniería consulta el detalle filtrado. Soporte ve los campos necesarios para el caso. |
+
+En los logs técnicos, usar `INFO` para hitos normales, `WARN` para degradaciones recuperables y `ERROR` cuando una operación falla y requiere atención. Reservar `DEBUG` para desarrollo o para un diagnóstico temporal autorizado con el mismo filtrado de datos. Una concesión de rol exitosa siempre deja auditoría, con independencia de la severidad técnica.
+
+### Catálogo mínimo de eventos
+
+| Flujo | Eventos o datos que deben quedar | Responsable funcional |
+|---|---|---|
+| Permisos y soporte | `rol.concedido`, `rol.revocado`, `soporte.acceso_autorizado`, `soporte.consulta`, `soporte.acceso_cerrado`. Incluir alcance, caso y vencimiento cuando correspondan. | Administración de accesos y seguridad |
+| Finca y costos | `finca.lindero_actualizado`, `finca.archivada`, `costo.corregido`. Referenciar versión anterior, nueva y motivo tipificado. El detalle económico permanece en el historial privado del costo. | Responsable del producto |
+| Enlaces | `qr.emitido`, `qr.revocado` y resultado de validación. Una apertura autorizada referencia el identificador interno de la concesión. Los rechazos desconocidos se cuentan sin guardar el valor recibido. | Producto y seguridad |
+| Contenido y acreditación | `ficha.aprobada`, `ficha.retirada`, `acreditacion.resuelta`. Incluir revisor, recurso, versión y resultado. Aplicar la acreditación al incorporar el mercado. | Dirección técnica y responsable de verificación |
+| Datos y continuidad | Solicitud y ejecución de exportación o baja, acceso o exportación de auditoría, resultado de copia, restauración y depuración. Asociar caso o autorización y cantidades agregadas. | Privacidad y operaciones |
+| Trabajo sin señal | Operación pendiente, reintento y conflicto son estados operativos. La modificación aceptada por el servidor produce el evento de negocio definitivo. | Ingeniería móvil y backend |
+
+### Formato, integridad y privacidad
+
+El evento de auditoría lleva `evento_id`, hora UTC del servidor, tipo, resultado, actor o servicio, recurso e identificador, alcance de finca si aplica y motivo tipificado. Para acciones delegadas conserva al operador real y la autorización utilizada. Un identificador de solicitud permite seguir un intento entre servicios. El identificador de operación se conserva en los reintentos del mismo cambio. La hora que aporta el dispositivo se guarda aparte cuando sea necesaria.
+
+Por ejemplo, al corregir un gasto sin señal, el teléfono guarda una operación pendiente. Si hay dos intentos de envío, operaciones puede ver ambos intentos. El servidor vincula el identificador de operación a la cuenta y al contenido del cambio. Si coinciden, devuelve el resultado previo y conserva un único `costo.corregido`. Si el contenido difiere, devuelve un conflicto. Una denegación se registra en el canal de seguridad que observa la decisión, fuera de la transacción revertida.
+
+Para cambios críticos, insertar el evento de auditoría en la misma transacción que el cambio. Si falla esa inserción, revertir la operación, avisar al usuario y permitir un reintento seguro. Si se usa un colector externo, reenviar desde una cola persistente con deduplicación. Una caída de la telemetría de rendimiento no debe impedir guardar una labor local. Alertar cuando deje de llegar la señal periódica que confirma que el colector sigue activo.
+
+Registrar únicamente campos permitidos. Excluir contraseñas, códigos de un solo uso, tokens, cookies, cabeceras de autorización, URL completas de QR, teléfonos, correos, coordenadas precisas, documentos, notas y cuerpos de peticiones. Aplicar el filtrado también a informes de fallos y trazas del móvil. Revisar qué datos guardan por defecto los proveedores y restringir su acceso en origen. Limitar la longitud de los campos y sanear valores externos antes de escribirlos. [OWASP · registro seguro de eventos](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+
+### Conservación y acceso
+
+Para dimensionar el piloto se proponen 30 días de operación, 90 días de seguridad y autenticación, y 12 meses de auditoría de negocio. Son plazos de trabajo sujetos a finalidad, revisión de privacidad y capacidad del proveedor. Antes de captar datos reales, registrar el plazo aprobado, el responsable y el destino de cada copia. Aplicar borrado automático por vencimiento, documentar las excepciones por investigación y reanudar la depuración cuando se cierre el caso.
+
+Mantener la auditoría en almacenamiento restringido al servidor, con escritura por inserción y acceso de lectura independiente. Registrar lecturas sensibles y exportaciones en un destino restringido que permita revisar a los propios operadores. Reservar la depuración para una identidad técnica específica. Proteger y probar también copias y exportaciones. El cierre de cuenta debe resolver la titularidad de sus fincas y el destino de los datos y dispositivos pendientes antes de eliminar la identidad.
+
+## Redundancia física y recuperación
+
+**Diseño de partida.** PostgreSQL tiene un único primario de escritura. Separar la pérdida de un nodo, la corrupción lógica, la pérdida de objetos y la indisponibilidad de la región o de las credenciales. Para el piloto, dimensionar copias y restauración independiente. Contratar alta disponibilidad cuando el tiempo medido de restauración exceda el objetivo aprobado o el impacto operativo lo justifique. Registrar proveedor, plan, región, destinos de copia, derechos de restauración y capacidad real de conmutación antes del primer dato real.
+
+| Activo y autoridad | Copia, aislamiento y uso permitido | Qué reconciliar en el simulacro |
+|---|---|---|
+| PostgreSQL primario | Copias cifradas y, cuando el plan lo permita y lo requiera el RPO, recuperación a un punto en el tiempo. Custodiar una copia recuperable bajo credenciales de restauración separadas del usuario de la app. Evaluar un dominio de fallo distinto para pérdida regional. | Recuento por finca/ciclo, sumas, incidencias de integridad, recibos de operaciones y eventos hasta el punto confirmado. |
+| Réplica de lectura opcional | La replicación asíncrona tiene retraso. Consultar el primario para revocación, acceso de soporte, QR, publicación y lecturas que necesiten ver la escritura reciente. Verificar las funciones de conmutación ofrecidas por el despliegue contratado. | Medir retraso bajo carga y demostrar que la réplica atrasada nunca autoriza una acción. Si falla el primario, los canales sensibles permanecen cerrados hasta recuperar una autoridad consistente. [Supabase · réplicas](https://supabase.com/docs/guides/platform/read-replicas) |
+| Storage y adjuntos | Mantener copia o versionado de los objetos y un manifiesto con clave, versión, tamaño y huella de contenido. La copia de PostgreSQL sólo incluye los metadatos de Storage. Registrar subidas incompletas y limpiar objetos sin referencia tras un plazo de gracia. | Verificar el contenido y el permiso de una muestra por finca. Para objetos faltantes, identificar afectados y reparar o marcar el archivo como pendiente antes de exponerlo. [Supabase · copias](https://supabase.com/docs/guides/platform/backups) |
+| Bajas, revocaciones y auditoría | Mantener un registro protegido fuera del punto que se restaura, con cambios que invalidan accesos, fichas o cuentas. Controlar lectura, retención, secuencia y lag de esa copia. Custodiar las claves de recuperación separadamente y ensayar el acceso de emergencia. | Reaplicar decisiones posteriores a la copia. Si falta parte del historial, invalidar concesiones y suspender accesos o fichas dudosos hasta revalidarlos. |
+| Teléfonos y PowerSync | La SQLite por cuenta es caché de lo confirmado y origen temporal de lo pendiente. La réplica de sincronización se reconstruye desde el primario autorizado; proteger las colas locales durante el cambio. | Comprobar dos cuentas, una cola anterior a la caída y el reenvío de una operación ya aplicada. Si se perdió su recibo al restaurar, conciliar con evidencia independiente antes de aceptar otro envío. |
+| Configuración y servicios | Versionar migraciones, RLS, políticas de archivos, ámbitos de réplica, rutas y compilaciones. Custodiar secretos en el gestor correspondiente y probar su recuperación o rotación. Registrar dependencia de Auth, DNS, notificaciones, mapas y credenciales del proveedor. | Comprobar acceso mínimo en API, móvil y web. Una caída de mapas o notificaciones deja disponible la captura local. La caída de Auth detiene primeras sesiones y acciones que requieren revalidación. |
+
+### Simulacro de recuperación
+
+Para dimensionar el calendario, partir de copia completa diaria y registros continuos o incrementales de base y objetos con un intervalo compatible con el RPO aprobado. Vigilar edad del último punto **realmente recuperable**, antigüedad del manifiesto, fallo de copia, capacidad disponible y retraso de réplica. Una copia marcada como completada exige comprobación de lectura. Probar restauración antes de cada salto de entorno y repetirla después de cambios de topología o de retención. Operaciones documenta periodicidad y costo recurrentes del plan seleccionado.
+
+1. Operaciones declara el incidente, anota el instante inicial, detiene las escrituras remotas y conserva las colas en los teléfonos. Seguridad cierra accesos sensibles cuya vigencia no se pueda confirmar.
+2. Elegir recuperación desde copia para corrupción/borrado o conmutación si hay un secundario habilitado. Registrar el último commit y el retraso conocido. Antes de habilitar otro escritor, aislar el primario antiguo y comprobar que no puede aceptar escrituras. Volver a incorporarlo como secundario sólo tras resincronización. [PostgreSQL · conmutación](https://www.postgresql.org/docs/current/warm-standby-failover.html)
+3. Restaurar en aislamiento base, objetos y configuración de una época compatible. Reconciliar los datos por finca y los recibos con el historial protegido. Para evitar recuperar permisos caducados, reaplicar bajas y revocaciones antes de abrir tráfico.
+4. Ejecutar pruebas de humo con dos cuentas, una finca, una labor pendiente, una corrección reenviada, un archivo privado y un enlace retirado. Si falla una comprobación crítica, mantener cerrado el canal y documentar el alcance.
+5. Abrir primero a una cohorte controlada. Registrar el **RPO observado** como intervalo de datos confirmados en riesgo respecto al punto recuperable, y el **RTO observado** desde la interrupción hasta la operación segura comprobada. Anotar también hechos perdidos o reconciliados y la evidencia del retorno a un solo primario.
+
+Para dimensionar el entorno se proponen como hipótesis de piloto RPO de 1 hora y RTO de 8 horas para datos ya confirmados, incluyendo archivos publicados. Producto y operaciones aprueban objetivos, costo y estrategia antes de usar datos reales. El alta pública requiere mediciones en simulacro con el volumen esperado. Las réplicas copian también errores lógicos. Las copias anteriores y las pruebas de restauración cubren ese fallo.
+
+## Alertas y atención de incidentes
+
+| Señal inicial propuesta para el piloto | Quién recibe el aviso y qué hace |
+|---|---|
+| Una concesión administrativa sin aprobación o evidencia de acceso entre productores | Seguridad recibe aviso inmediato, suspende el acceso afectado, preserva evidencia restringida y determina el alcance. |
+| Diez denegaciones de QR en cinco minutos en un mismo punto de ingreso | Seguridad revisa la tasa y el contexto antes de restringir tráfico. Usar identificadores de corta duración o métricas agregadas. Ajustar el umbral con datos del piloto. |
+| Operación pendiente más de 15 minutos **después de recuperar señal**, con la app activa | Ingeniería revisa la cola, la versión y la causa mediante el identificador de operación. Soporte comunica el estado al productor. |
+| Fallo al insertar auditoría crítica, restauración fallida o pérdida de dos señales periódicas del colector | Operaciones avisa a seguridad, identifica el intervalo afectado, comprueba la recuperación y documenta las acciones pendientes. |
+
+Quien atiende abre un caso con hora, alcance, responsable y decisiones. Al cerrarlo, conserva la evidencia autorizada, verifica que el servicio volvió a funcionar y anota la corrección preventiva. Designar titular y suplente de la guardia antes de invitar productores.
+
+## Pruebas de salida
+
+Pruebas propuestas para preproducción con datos ficticios. Registrar versión del código y de la migración, configuración de sincronización, actor, resultado esperado y observado, y evidencia sin secretos ni datos personales. Una prueba queda pendiente hasta guardar su resultado.
+
+| Prueba | Criterio de aceptación | Responsable |
+|---|---|---|
+| Dos productores, un teléfono | Al pasar de A a B, B consulta sólo sus datos en API, base local, cola y archivos. Las operaciones pendientes de A conservan su autor y requieren su sesión para subirse. | QA móvil y backend |
+| Concesión y revocación de rol | Un productor puede modificar su nombre. Sólo el flujo autorizado concede un permiso interno. Tras revocarlo, una sesión anterior recibe la denegación en la siguiente acción en línea. Se pueden reconstruir otorgante, aprobador y alcance. | Seguridad |
+| Soporte y auditor | Abrir, consultar y cerrar un caso deja evidencia bajo el operador real. Al vencer la autorización, el acceso cesa. El auditor puede revisar la evidencia y carece de permisos para modificarla. | Soporte y seguridad |
+| Un costo, dos envíos | Un reintento devuelve el resultado previo. Hay una sola corrección y un solo evento de negocio. Si falla la auditoría, el costo mantiene la versión anterior y el usuario ve que el envío quedó pendiente. | QA de datos |
+| Enlace y privacidad | Comprobar lectura válida y rechazo tras vencimiento, revocación o archivado de la finca. Buscar marcadores ficticios de token, teléfono y coordenadas en logs de app, web, proxy, proveedor y exportación. Debe haber cero apariciones en los canales aprobados. | QA web y seguridad |
+| Aprobación agronómica | Un borrador es privado. La publicación identifica versión y revisor habilitado. El retiro corta nuevas asignaciones en línea, conserva el historial y se propaga al móvil al reconectar. | Dirección técnica |
+| Alertas, purga y recuperación | Con eventos de prueba fechados, verificar aviso al responsable, depuración por plazo y restauración aislada. Antes de reabrir el entorno restaurado, reaplicar vencimientos y bajas y conciliar una muestra de cambios con sus eventos. | Operaciones y privacidad |
+
+La primera entrega que usa cada permiso debe incluir su prueba. Antes del registro público, producto y seguridad revisan los resultados, las excepciones pendientes y las condiciones que obligarían a suspender nuevas altas.
+
+===== FIN DEL DOCUMENTO 2 | docs/seguridad-y-operacion.md =====
+
+
+===== INICIO DEL DOCUMENTO 3 | docs/acta-qa-para-desarrollo.md | Dictamen de QA vigente =====
+# CERTIC AGRO | Acta de QA previa a desarrollo
+
+**1 de diciembre de 2026 · Fase 1, productor dominicano.** QA recomienda entregar la arquitectura a desarrollo para trabajar con datos ficticios. Se cerraron vacíos del diseño en pertenencia, ciclos, unidades, guardado offline, acceso, experiencia de campo y recuperación. La aceptación del piloto y de producción queda en manos de los responsables cuando presenten las evidencias descritas aquí.
+
+## Qué recibe desarrollo
+
+| Entregable | Uso |
+|---|---|
+| [Arquitectura vigente](../certic-agro-estructura.md) | Fuente de requisitos funcionales, entidades, restricciones, estados de interfaz y secuencia de entrega. |
+| [Roles, auditoría y operación](seguridad-y-operacion.md) | Fuente de autorización, privacidad, alertas y continuidad del sistema. |
+| [Ensayo relacional reproducible](../qa/contrato-relacional.sql) | Ejemplo ejecutado en PostgreSQL. Usa tablas temporales, claves enteras de ejemplo y datos ficticios. La migración real debe usar los identificadores, permisos y geometrías del diseño. |
+| [Revisión crítica anterior](revision-de-produccion-para-claude.md) | Conserva las recomendaciones iniciales y sus dos fuentes originales. Sus números de línea describen aquella versión. |
+
+La revisión cubrió los siete puntos de alcance, las plataformas móvil/web, las doce familias de pruebas del informe anterior y las fases comerciales diferidas. En el espacio revisado no se encontraron aplicación ejecutable, migración de producto, entorno conectado, logs operativos ni resultados de campo. Las pruebas del SQL temporal se informan por separado.
+
+## Defectos de diseño resueltos antes de la entrega
+
+| Hallazgo y consecuencia | Resolución que debe implementar desarrollo | Cómo se comprueba |
+|---|---|---|
+| Una fila de costo podía indicar finca, lote y tarea incompatibles. Una suma por jerarquía podía incluirla varias veces. | Un solo destino obligatorio por hecho. Ascendencia obtenida por FK y una vista de lectura. Cambios de alcance se autorizan explícitamente en servidor. | R01–R06, R08. Complementar con V01 y V13 sobre la migración. |
+| Cultivo en finca y lote repetía información y perdía rotaciones. Faltaba la entidad prometida por los informes. | Ciclo con cultivo y un único destino. Dos ciclos pueden compartir lote. La cosecha sin ciclo mantiene identidad al clasificarse. | R03, R07, R12 y V08. |
+| GeoJSON, geometría y áreas podían divergir entre sí. Una edición posterior podía cambiar indicadores históricos. | Una geometría por revisión, intercambio GeoJSON, área derivada y redondeo al mostrar. Mantener la superficie efectiva del ciclo con su procedencia. | V05 y V13 en PostGIS. |
+| El teléfono, la provincia y el estado de verificación podían duplicar información de otras fuentes. | Contacto verificado en Auth, perfil de negocio propio y provincia derivable del municipio. Acreditaciones con emisor, evidencia y vigencia independientes. | V04 y V13. |
+| Una escritura repetida o una auditoría parcial podía duplicar o dejar sin explicación un gasto. | Clave de operación por cuenta, huella del contenido, revisión esperada y transacción que incluye el evento. | R13–R16. En V03 probar reenvío, pérdida del acuse y concurrencia real. |
+| El historial previo mezclaba el boceto SQL, políticas propuestas y controles verificados. | El documento de arquitectura es normativo. Las fuentes anteriores siguen identificadas por corte. Esta acta separa especificación, ensayo aislado y verificación de producto. | Revisar referencias y repetir el ensayo contra cada versión candidata. |
+| La restauración podía perder archivos o volver a habilitar accesos retirados. | Copia de objetos y manifiesto además de la base. Reaplicar bajas y revocaciones desde evidencia independiente, verificar un solo escritor y reabrir por cohorte. | V10 y V14 con objetivos de recuperación aprobados. |
+
+## Resultado del ensayo relacional
+
+**16 de 16 casos aprobados en PostgreSQL 18.6** en modo local, sin conexiones de red, dentro de una transacción que terminó en `ROLLBACK`. La fuente reproducible incluye las entradas, las restricciones esperadas y una salida por caso. En una base PostgreSQL de pruebas, ejecutar el archivo completo con `psql -X -v ON_ERROR_STOP=1 -d certic_qa -f qa/contrato-relacional.sql` desde la raíz del proyecto. Sustituir `certic_qa` por la base de pruebas disponible. La última consulta debe devolver 16.
+
+| Casos | Hecho observado |
+|---|---|
+| R01–R03 | Cinco gastos produjeron cinco filas distintas. Sus importes conciliaron en 1.000 y 500 para las dos fincas. Dos ciclos del mismo lote conservaron su identidad. |
+| R04–R09 | PostgreSQL rechazó costo sin destino, dos destinos, FK inexistente, ciclo con fechas invertidas, tarea con doble destino y gasto ordinario negativo. Se verificó la clase de error. |
+| R10–R12 | Se rechazaron cantidades indeterminadas e infinitas. Asignar la cosecha al ciclo conservó una sola fila, el identificador 40 y la cantidad 100. |
+| R13–R16 | Una cuenta no pudo repetir su clave de operación. Otra cuenta pudo usar el mismo número. Se rechazó el evento de negocio duplicado y una FK de auditoría fallida revirtió el cambio de importe de la misma subtransacción. |
+
+**Repetición y control negativo.** Una segunda ejecución íntegra también devolvió 16 resultados. En una copia temporal del ensayo se cambió deliberadamente el total esperado de la primera finca de 1.000 a 999. R02 detectó la diferencia. El archivo entregado conserva el total correcto.
+
+**Alcance del resultado.** El ensayo demuestra comportamiento de las restricciones y transacciones del modelo reducido. Las políticas RLS, las geometrías, el servicio de reenvío, las actualizaciones concurrentes, la réplica, los respaldos y la interfaz requieren pruebas contra sus implementaciones. QA debe sustituir las tablas temporales por la migración real en la integración continua y mantener estas mismas expectativas.
+
+## Matriz completa de aceptación
+
+**Todos los casos V están pendientes en el producto.** Las primeras doce filas mantienen los identificadores del informe previo y las tres últimas amplían la cobertura. Cada responsable debe conservar compilación, migración, reglas de réplica, datos de prueba, canales, resultado y evidencia depurada. Un ensayo parcial R aporta evidencia de diseño a V, sin cerrarlo.
+
+| Caso e hito | Cobertura y condición medible | Responsable y evidencia |
+|---|---|---|
+| V01 · Antes del primer dato real | Dos productores, dos fincas y un teléfono compartido. Cada uno sólo accede a sus datos por API, Storage, SQLite y descargas; B no puede ver, subir ni descartar la cola de A. Incluir alta, lectura, edición, archivado y cambio de destino. | Seguridad y móvil. Matriz actor × operación × canal y conciliación de archivos. |
+| V02 · Antes del primer dato real | Registrar 20 operaciones offline en orden padre/hijo. Simular disco lleno, reinicio antes/después del commit, pérdida del acuse y rechazo definitivo. Cero guardados confirmados localmente perdidos, cero duplicados y explicación visible de cada pendiente. | Móvil y QA. Inventario local y servidor antes/después, con IDs y revisiones. |
+| V03 · Primer cambio sensible | Dos equipos editan el mismo importe y el mismo lindero. El conflicto conserva ambas intenciones. Una repetición con contenido distinto no se aplica. Al fallar auditoría, el importe confirmado permanece intacto. | Backend y QA. Dos sesiones concurrentes, recibos y eventos conciliados. |
+| V04 · Cuentas y privilegios | Alta repetida, contacto verificado, recuperación, MFA, revocación con sesión vigente, soporte temporal y baja con finca/archivos abiertos. Cero privilegios concedidos desde el perfil y cero reaperturas por un teléfono atrasado. | Identidad, seguridad y privacidad. Registro depurado de concesión, retiro, rechazo y baja. |
+| V05 · Primer lindero usado | Dibujar, caminar, pausar y corregir; borde compartido admitido, solape interior rechazado, figura inválida y lote exterior rechazados. Editar finca con lotes existentes. Sin GPS o teselas se conserva el borrador. | Geomática y campo. Superficie de referencia, tolerancia firmada y error medido en ambos terrenos de prueba. |
+| V06 · Antes de activar QR | Vista previa idéntica a los campos publicados. Probar lectura válida, recarga, vencimiento, revocación y archivado de tarea/lote/finca. Cero marcadores de token, teléfono, coordenadas o notas en los registros técnicos propios y canales contratados revisados. | Web y seguridad. Evidencia por app, proxy, alojamiento y proveedor. |
+| V07 · Antes de publicar fichas | Borrador privado, aprobación por profesional habilitado, versión inmutable, retirada y consulta histórica. Durante el piloto, las asignaciones nuevas se validan en línea; el móvil identifica como histórica una ficha guardada anteriormente. | Dirección técnica agropecuaria. Expediente ficticio de ficha y recorrido en dos equipos. |
+| V08 · Antes del informe económico | 100 cajas cosechadas, 60 vendidas a RD$500 y 40 cobradas dan 40 en existencia, RD$30.000 vendidos, RD$20.000 cobrados y RD$10.000 pendientes sin mermas. En fase 1 mostrar cosecha, gasto y valor estimado disponibles. El escenario completo se ejecuta al añadir ventas/cobros. Probar precio ausente, dos presentaciones y gastos sin distribuir. | Producto y datos. Conciliación manual por finca/ciclo, unidad y fecha. |
+| V09 · Prueba en campo | Crear finca, registrar labor sin señal, explicar el guardado y retirar un enlace cuando esa función esté habilitada. Letra ampliada, teclado, lector de pantalla y uso bajo sol. Meta exploratoria con cinco productores: al menos cuatro completan cada recorrido sin ayuda y los cinco distinguen el pendiente. | Diseño y QA. Resultados por tarea y corrección verificada de toda barrera que cause pérdida o exposición. |
+| V10 · Antes del primer dato real | Recuperar una finca, sus archivos y autorizaciones desde un punto anterior a una baja. Integridad de la muestra, cero accesos resucitados y tiempos reales dentro del RPO/RTO aprobados. Incluir la purga de registros vencidos tras restauración. | Operaciones y privacidad. Manifiesto, huellas, cronología y acta del simulacro. |
+| V11 · Antes de distribuir cambios | Migrar desde vacío y versión previa, incluyendo SQLite con pendientes. Detener un despliegue gradual y volver a una versión compatible con el runtime. Conservar datos, permisos y cola. | Ingeniería de entrega. Versiones, CI y ensayo de reversión. |
+| V12 · Antes de ampliar cohorte | Reconexión simultánea, cuota agotada, caída de mapa/clima/mensajería y ausencia de señal periódica de logs. Medir p95 de guardado local y tiempo para 20 operaciones. Objetivos de referencia: 1 segundo y 2 minutos respectivamente, con dispositivo y red definidos. | Operaciones y producto. Percentiles, límites, alerta recibida, gasto por productor activo y recuperación. |
+| V13 · Antes de aceptar la migración | Crear, editar, clasificar, archivar y reconstruir la proyección. Comparar filas, pertenencia y sumas por finca y ciclo. Reconstruir GeoJSON y área desde la misma revisión. Cero filas huérfanas, diferencias de acceso o costos repetidos. | Datos y QA. Consultas de conciliación, restricciones y plan con RLS activa. |
+| V14 · Antes de anunciar disponibilidad | Caída de primario y réplica atrasada si existe. Mantener un solo escritor, restringir accesos sensibles, recuperar desde copia si no hay conmutación contratada y reconciliar colas. Incluir pérdida de acceso a las credenciales principales. | Operaciones y seguridad. Cronología de caída/recuperación, punto seguro, diferencia de datos e identificación del nuevo primario. |
+| V15 · Antes de activar proveedores o mercado | Verificar avisos de privacidad y baja en los canales de distribución, licencias de imágenes y clima, atribución, ubicación enviada, costos y soporte. Para catálogo/pedidos, limitar acceso a las partes y conciliar existencias al reservar/cancelar. | Producto, privacidad y comercial. Condiciones vigentes, titular del costo y ensayo de cada flujo habilitado. |
+
+## Decisiones de negocio y umbrales
+
+| Decisión | Base para que desarrollo avance | Quién aprueba y cuándo |
+|---|---|---|
+| Acceso offline y deduplicación | Probar en entorno ficticio 72 horas de acceso local desde la última revalidación y 30 días de reintentos automáticos como parámetros configurables. Conservar recibos y marcas de borrado al menos durante esa ventana, con margen de propagación. Tras vencer el acceso, bloquear lectura local hasta revalidar. Conservar los pendientes protegidos para recuperación asistida. | Seguridad y producto verifican necesidades rurales antes del piloto. |
+| Precisión y superficie | Usar tareas de terreno y m². Medir al menos una parcela de referencia bajo cielo abierto y otra con arbolado, con más de una pasada. Recoger error absoluto, relativo, tiempo y batería. La tolerancia depende del propósito de gestión. | Productor referente y agrimensor fijan tolerancia antes de aceptar el mapa operativo. |
+| Topología y costo | Hipótesis de RPO de 1 hora y RTO de 8 horas para datos confirmados y archivos. Comparar restauración con topología redundante, alcance regional, retraso y costo. Si no se puede cumplir, cambiar la solución o renegociar el objetivo antes de captar datos. | Dirección y operaciones aprueban costo, objetivos y guardia antes del piloto real. |
+| Registro y continuidad de personal | Definir quién puede habilitar al primer administrador, recuperar su segundo factor y revisar el acceso de emergencia. Requerir identidades individuales, aprobación independiente, expiración y registro del uso. | Seguridad nombra titulares y suplentes antes de operaciones privilegiadas reales. |
+| Agronomía y contabilidad | Elegir zona y cultivo iniciales, establecer vigencia de fichas y quién puede retirarlas. Mantener gastos generales en finca; sólo publicar márgenes por ciclo cuando se apruebe el reparto. | Dirección agronómica y producto antes de habilitar el correspondiente indicador o ficha. |
+
+## Secuencia de aceptación y fases futuras
+
+1. **Desarrollo privado.** El primer incremento crea cuenta, finca y auditoría. Entregar migración, política de acceso y prueba de dos productores en la misma revisión. El segundo incremento demuestra jornada offline y conciliación. La aprobación de esta acta cubre el diseño de esos incrementos.
+2. **Piloto real por invitación.** Requiere V01, V02, V04, V10 y la parte aplicable de V03, V05, V13 y V15, más parámetros, aviso y guardia aprobados. Ejecutar V09 con la cohorte. QR, fichas y economía se activan individualmente tras V06, V07 y V08 en su alcance.
+3. **Registro público.** Requiere resultados de todos los V aplicables, V11, V12 y V14 incluidos, y decisión documentada de producto, seguridad y operaciones. Cada excepción lleva impacto, alcance excluido, responsable y fecha de revisión. Un fallo de aislamiento, pérdida de trabajo confirmado, recuperación insegura o ficha grave incorrecta detiene la capacidad afectada.
+4. **Expansión.** Suplidor y comprador requieren evidencias de acreditación acotada, unidades, vigencia, reserva concurrente, cancelación y reclamos. Cursos requieren comprobar aprendizaje y condiciones comerciales. Las fincas en venta exigen revisar mandato y documentos en privado. El sensor dedicado requiere comparar precisión/costo con teléfono; ganadería exige modelo por animal/grupo y revisión veterinaria. Ninguna de estas funciones amplía por sí sola los permisos del productor.
+
+**Registro de una ejecución.** Incluir caso, hito, versión de app/servidor/migración/configuración, dispositivo y red, datos ficticios o cohorte autorizada, resultado esperado, resultado observado, evidencia sin secretos, defecto, responsable y decisión. QA conserva los resultados y los responsables de producto autorizan el paso de hito.
+
+===== FIN DEL DOCUMENTO 3 | docs/acta-qa-para-desarrollo.md =====
+
+
+===== INICIO DEL DOCUMENTO 4 | qa/contrato-relacional.sql | Ensayo relacional de referencia =====
+-- CERTIC AGRO | Ensayo de contrato para PostgreSQL.
+-- Ejecutar el archivo completo en una base de prueba. Sólo usa objetos
+-- temporales y termina con ROLLBACK. Las claves enteras simplifican los
+-- ejemplos de parentesco. Las entidades de producto usarán UUID.
+BEGIN;
+SET LOCAL search_path = pg_temp, pg_catalog;
+
+CREATE TEMP TABLE qa_resultados (
+    caso text PRIMARY KEY,
+    descripcion text NOT NULL
+);
+CREATE TEMP TABLE qa_fincas (id integer PRIMARY KEY, productor integer NOT NULL);
+CREATE TEMP TABLE qa_lotes (
+    id integer PRIMARY KEY,
+    finca_id integer NOT NULL REFERENCES qa_fincas
+);
+CREATE TEMP TABLE qa_ciclos (
+    id integer PRIMARY KEY,
+    finca_id integer REFERENCES qa_fincas,
+    lote_id integer REFERENCES qa_lotes,
+    inicio date NOT NULL,
+    cierre date,
+    CHECK (num_nonnulls(finca_id, lote_id) = 1),
+    CHECK (cierre IS NULL OR cierre >= inicio)
+);
+CREATE TEMP TABLE qa_tareas (
+    id integer PRIMARY KEY,
+    finca_id integer REFERENCES qa_fincas,
+    lote_id integer REFERENCES qa_lotes,
+    ciclo_id integer REFERENCES qa_ciclos,
+    CHECK (num_nonnulls(finca_id, lote_id, ciclo_id) = 1)
+);
+CREATE TEMP TABLE qa_costos (
+    id integer PRIMARY KEY,
+    finca_id integer REFERENCES qa_fincas,
+    lote_id integer REFERENCES qa_lotes,
+    ciclo_id integer REFERENCES qa_ciclos,
+    tarea_id integer REFERENCES qa_tareas,
+    monto numeric(12,2) NOT NULL CHECK (monto > 0 AND monto < 'Infinity'::numeric),
+    CHECK (num_nonnulls(finca_id, lote_id, ciclo_id, tarea_id) = 1)
+);
+CREATE TEMP TABLE qa_cosechas (
+    id integer PRIMARY KEY,
+    finca_id integer REFERENCES qa_fincas,
+    lote_id integer REFERENCES qa_lotes,
+    ciclo_id integer REFERENCES qa_ciclos,
+    cantidad numeric NOT NULL CHECK (cantidad > 0 AND cantidad < 'Infinity'::numeric),
+    CHECK (num_nonnulls(finca_id, lote_id, ciclo_id) = 1)
+);
+CREATE TEMP TABLE qa_operaciones (
+    cuenta integer NOT NULL,
+    operacion integer NOT NULL,
+    contenido text NOT NULL,
+    PRIMARY KEY (cuenta, operacion)
+);
+CREATE TEMP TABLE qa_eventos (
+    cuenta integer NOT NULL,
+    operacion integer NOT NULL,
+    tipo text NOT NULL,
+    PRIMARY KEY (cuenta, operacion, tipo),
+    FOREIGN KEY (cuenta, operacion) REFERENCES qa_operaciones
+);
+
+-- Las vistas siguen el único camino válido hacia la finca. UNION ALL es
+-- intencional: al duplicar un destino, el control de cardinalidad fallaría.
+CREATE TEMP VIEW qa_finca_de_ciclo AS
+    SELECT id, finca_id FROM qa_ciclos WHERE finca_id IS NOT NULL
+    UNION ALL
+    SELECT c.id, l.finca_id FROM qa_ciclos c JOIN qa_lotes l ON l.id = c.lote_id;
+CREATE TEMP VIEW qa_finca_de_tarea AS
+    SELECT id, finca_id FROM qa_tareas WHERE finca_id IS NOT NULL
+    UNION ALL
+    SELECT t.id, l.finca_id FROM qa_tareas t JOIN qa_lotes l ON l.id = t.lote_id
+    UNION ALL
+    SELECT t.id, c.finca_id FROM qa_tareas t JOIN qa_finca_de_ciclo c ON c.id = t.ciclo_id;
+CREATE TEMP VIEW qa_finca_de_costo AS
+    SELECT id, finca_id, monto FROM qa_costos WHERE finca_id IS NOT NULL
+    UNION ALL
+    SELECT g.id, l.finca_id, g.monto FROM qa_costos g JOIN qa_lotes l ON l.id = g.lote_id
+    UNION ALL
+    SELECT g.id, c.finca_id, g.monto FROM qa_costos g JOIN qa_finca_de_ciclo c ON c.id = g.ciclo_id
+    UNION ALL
+    SELECT g.id, t.finca_id, g.monto FROM qa_costos g JOIN qa_finca_de_tarea t ON t.id = g.tarea_id;
+
+CREATE FUNCTION pg_temp.comprobar(caso text, descripcion text, cumple boolean)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    IF cumple IS DISTINCT FROM true THEN
+        RAISE EXCEPTION 'Fallo en % (%)', caso, descripcion;
+    END IF;
+    INSERT INTO qa_resultados VALUES (caso, descripcion);
+END;
+$$;
+
+-- Las sentencias son casos fijos del ensayo y se ejecutan en una
+-- subtransacción. Se comprueba la clase de restricción que las rechaza.
+CREATE FUNCTION pg_temp.esperar_rechazo(caso text, descripcion text, sentencia text, estado text)
+RETURNS void LANGUAGE plpgsql AS $$
+BEGIN
+    BEGIN
+        EXECUTE sentencia;
+    EXCEPTION WHEN integrity_constraint_violation THEN
+        PERFORM pg_temp.comprobar(caso, descripcion, SQLSTATE = estado);
+        RETURN;
+    END;
+    RAISE EXCEPTION 'El caso % debia rechazarse: %', caso, descripcion;
+END;
+$$;
+
+INSERT INTO qa_fincas VALUES (10, 1), (20, 2);
+INSERT INTO qa_lotes VALUES (11, 10), (21, 20);
+INSERT INTO qa_ciclos VALUES
+    (101, NULL, 11, DATE '2026-01-01', DATE '2026-06-30'),
+    (102, NULL, 11, DATE '2026-07-01', NULL),
+    (201, 20, NULL, DATE '2026-01-01', NULL);
+INSERT INTO qa_tareas VALUES
+    (501, NULL, NULL, 101), (502, 10, NULL, NULL), (503, NULL, 21, NULL);
+INSERT INTO qa_costos VALUES
+    (1, 10, NULL, NULL, NULL, 100), (2, NULL, 11, NULL, NULL, 200),
+    (3, NULL, NULL, 102, NULL, 300), (4, NULL, NULL, NULL, 501, 400),
+    (5, NULL, NULL, 201, NULL, 500);
+SELECT pg_temp.comprobar('R01', 'Un contexto por costo, sin multiplicar filas',
+    (SELECT count(*) = 5 AND count(DISTINCT id) = 5 FROM qa_finca_de_costo));
+SELECT pg_temp.comprobar('R02', 'Cuatro destinos validos concilian por finca',
+    (SELECT sum(monto) FILTER (WHERE finca_id=10) = 1000
+        AND sum(monto) FILTER (WHERE finca_id=20) = 500 FROM qa_finca_de_costo));
+SELECT pg_temp.comprobar('R03', 'Dos ciclos en el mismo lote conservan identidad',
+    (SELECT count(DISTINCT id) = 2 FROM qa_finca_de_ciclo WHERE finca_id = 10));
+SELECT pg_temp.esperar_rechazo('R04', 'Costo sin destino',
+    'INSERT INTO qa_costos (id,monto) VALUES (6,10)', '23514');
+SELECT pg_temp.esperar_rechazo('R05', 'Costo con finca y tarea de distinta finca',
+    'INSERT INTO qa_costos (id,finca_id,tarea_id,monto) VALUES (6,20,501,10)', '23514');
+SELECT pg_temp.esperar_rechazo('R06', 'Destino inexistente',
+    'INSERT INTO qa_costos (id,tarea_id,monto) VALUES (6,999,10)', '23503');
+SELECT pg_temp.esperar_rechazo('R07', 'Ciclo con fechas invertidas',
+    $q$INSERT INTO qa_ciclos VALUES (103,10,NULL,DATE '2026-02-01',DATE '2026-01-01')$q$, '23514');
+SELECT pg_temp.esperar_rechazo('R08', 'Labor con dos destinos',
+    'INSERT INTO qa_tareas VALUES (504,10,11,NULL)', '23514');
+SELECT pg_temp.esperar_rechazo('R09', 'Monto negativo en un gasto ordinario',
+    'INSERT INTO qa_costos (id,finca_id,monto) VALUES (6,10,-1)', '23514');
+SELECT pg_temp.esperar_rechazo('R10', 'Cosecha con cantidad indeterminada',
+    $q$INSERT INTO qa_cosechas VALUES (40,10,NULL,NULL,'NaN')$q$, '23514');
+SELECT pg_temp.esperar_rechazo('R11', 'Cosecha con cantidad infinita',
+    $q$INSERT INTO qa_cosechas VALUES (40,10,NULL,NULL,'Infinity')$q$, '23514');
+INSERT INTO qa_cosechas VALUES (40,10,NULL,NULL,100);
+UPDATE qa_cosechas SET finca_id=NULL, ciclo_id=101 WHERE id=40;
+SELECT pg_temp.comprobar('R12', 'Clasificar la cosecha conserva ID y cantidad',
+    (SELECT count(*)=1 AND min(id)=40 AND sum(cantidad)=100 AND min(ciclo_id)=101 FROM qa_cosechas));
+INSERT INTO qa_operaciones VALUES (1,77,'costo 4 revision 1');
+INSERT INTO qa_eventos VALUES (1,77,'costo.corregido');
+SELECT pg_temp.esperar_rechazo('R13', 'Clave de operacion unica en su cuenta',
+    $q$INSERT INTO qa_operaciones VALUES (1,77,'otro contenido')$q$, '23505');
+INSERT INTO qa_operaciones VALUES (2,77,'costo 5 revision 1');
+SELECT pg_temp.comprobar('R14', 'Dos cuentas pueden usar el mismo ID de operacion',
+    (SELECT count(*)=2 FROM qa_operaciones WHERE operacion=77));
+SELECT pg_temp.esperar_rechazo('R15', 'Un unico evento de ese tipo por operacion',
+    $q$INSERT INTO qa_eventos VALUES (1,77,'costo.corregido')$q$, '23505');
+DO $$
+BEGIN
+    BEGIN
+        UPDATE qa_costos SET monto=777 WHERE id=4;
+        INSERT INTO qa_eventos VALUES (1,999,'costo.corregido');
+        RAISE EXCEPTION 'Se esperaba una FK de auditoria invalida';
+    EXCEPTION WHEN foreign_key_violation THEN
+        PERFORM pg_temp.comprobar('R16', 'El fallo de auditoria revierte la correccion',
+            (SELECT monto=400 FROM qa_costos WHERE id=4));
+    END;
+END;
+$$;
+SELECT caso, descripcion FROM qa_resultados ORDER BY caso;
+DO $$
+BEGIN
+    IF (SELECT count(*) FROM qa_resultados) <> 16 THEN
+        RAISE EXCEPTION 'La bateria relacional requiere los 16 resultados';
+    END IF;
+END;
+$$;
+SELECT count(*) AS casos_aprobados FROM qa_resultados;
+ROLLBACK;
+
+===== FIN DEL DOCUMENTO 4 | qa/contrato-relacional.sql =====
+
+
+===== INICIO DEL DOCUMENTO 5 | docs/revision-de-produccion-para-claude.md | Revisión histórica anterior al cierre de diseño de QA =====
+# CERTIC AGRO | Revisión crítica para producción y encargo para Claude
+
+**Estado de esta edición.** Este informe y sus dos anexos conservan el corte previo a la revisión de QA. Para entregar a desarrollo, utilizar la [arquitectura vigente](../certic-agro-estructura.md), la [especificación operativa](seguridad-y-operacion.md) y el [acta de QA](acta-qa-para-desarrollo.md). Las referencias A y S de este archivo corresponden exclusivamente a los anexos históricos reproducidos al final.
+
+**Revisión del 1 de diciembre de 2026 para el lanzamiento en República Dominicana.** Recomiendo iniciar el desarrollo en un entorno privado con datos ficticios. El piloto con productores reales y el registro público requieren decisiones de salida distintas.
+
+## Encargo para Claude
+
+> Actúa como revisor independiente de producto agrícola, arquitectura, datos, seguridad, experiencia de campo y operación. Estudia el informe y las dos especificaciones originales que contiene este archivo. Si recibes un repositorio más reciente, vuelve a inventariarlo y da prioridad a la evidencia de esa versión.
+>
+> 1. Contrasta cada hallazgo con una sección de origen o con evidencia nueva. Indica cuáles confirmas, cuáles corriges y qué diferencia introduce tu corrección. Distingue hechos observados, propuestas y resultados medidos.
+> 2. Devuelve un dictamen separado para desarrollo privado, piloto con datos reales y apertura pública. Para cada impedimento indica el daño posible, a quién afecta y la evidencia necesaria para cerrarlo.
+> 3. Devuelve una propuesta revisada del modelo de datos, límites de autorización y sincronización, junto con el recorrido de cada pantalla crítica. Para toda dependencia nueva explica el problema que resuelve y su costo operativo.
+> 4. Propón cambios concretos a los dos documentos fuente. Identifica sección actual, texto o modelo propuesto, motivo y compatibilidad con datos anteriores. Expón los desacuerdos con esta revisión.
+> 5. Ordena el trabajo por dependencias. Para cada entrega especifica responsable funcional, resultado observable, prueba de aceptación y condición para pausar o revertir. Documenta aparte las decisiones que exigen productor, agrónomo, asesoría dominicana o un titular de negocio.
+> 6. Entrega el análisis y los cambios propuestos para revisión. Considera un control implementado sólo cuando exista código o configuración, y verificado sólo cuando haya una prueba con resultado. La autorización para operar en producción corresponde al equipo titular.
+
+## Qué existe y qué cambió
+
+El espacio de trabajo contenía dos especificaciones Markdown y un informe PDF de diez páginas. Los dos originales vigentes se incluyen al final para que este archivo se pueda adjuntar solo. Las referencias **A** indican líneas de la arquitectura y **S** indican líneas de la especificación de seguridad. El PDF documenta una versión anterior del diseño. Su lista de riesgos sigue siendo contexto histórico. La fuente vigente ya separa los roles del perfil y ya retiró la antigua función pública de QR.
+
+| Evidencia revisada | Resultado | Qué falta comprobar |
+|---|---|---|
+| A19–104, stack y árbol | Expo, Next.js, Supabase/PostGIS y PowerSync son elecciones propuestas. Las carpetas de producto aparecen en el dibujo. | En la carpeta revisada faltan el código de las aplicaciones, archivos de dependencias, compilaciones, entornos y despliegues verificables. |
+| A108–221, SQL | Ocho tablas. El bloque contiene cero políticas RLS, activaciones RLS, triggers, claves foráneas compuestas, restricciones `CHECK` o índices explícitos. Las claves primarias sí generan sus índices. | La prosa especifica controles que una migración deberá materializar. Faltan además las entidades de ciclo, autorización, concesión QR, versiones y auditoría. |
+| S5–89, seguridad | Están escritos el modelo de actores, cuatro tipos de registro, alertas y siete escenarios de salida. | Faltan configuración efectiva, guardia designada, muestras depuradas y resultados de ejecución. |
+| A38–95 y A225–251, experiencia | Se describen rutas y acciones principales. | Sin pantallas, prototipo interactivo ni sesiones de campo, quedan sin medir la comprensión, accesibilidad, precisión GPS y recuperación de errores. |
+
+### Prioridades de lanzamiento
+
+**P0** bloquea el hito indicado por su impacto. **P1** debe resolverse antes de ampliar ese uso. **P2** depende de demanda o de una fase posterior. Cada fila remite a una prueba concreta de la matriz de verificación.
+
+| Prioridad e hito | Decisión pendiente y daño que evita | Responsable propuesto | Prueba |
+|---|---|---|---|
+| P0 · Primer dato real | Aplicar titularidad a API, descargas, archivos y colas locales. Una cuenta ajena podría recibir o conservar datos de finca. | Backend, móvil y seguridad | V01, V02 |
+| P0 · Primer dato real | Confirmar escrituras y auditoría de forma atómica. Un reenvío puede duplicar un gasto o una cola detenida puede ocultar trabajo. | Backend y móvil | V02, V03 |
+| P0 · Primer dato real | Autorizar y recuperar cuentas, incluido el teléfono compartido o perdido. Acordar aviso de privacidad, acceso offline y cierre de cuenta. | Producto, identidad y privacidad | V01, V04 |
+| P0 · Primer lindero operativo | Conservar el trazado y distinguir área estimada de confirmada. Un error altera la superficie y los indicadores por tarea. | Geomática y producto | V05 |
+| P0 · Activar QR | Restringir campos públicos y validar revocación en cada lectura. Una tarea privada puede quedar expuesta por el enlace o por telemetría. | Web y seguridad | V06 |
+| P0 · Publicar una ficha | Vincular publicación, versión y profesional. Un retiro tardío puede dejar una pauta inapropiada disponible para una nueva labor. | Dirección agronómica | V07 |
+| P0 · Piloto con datos reales | Restaurar el conjunto de datos y archivos, y comprobar que una copia antigua conserva las restricciones vigentes tras la recuperación. | Operaciones y privacidad | V10 |
+| P1 · Informe económico | Incorporar ciclo, unidades y criterio de valoración. Una cosecha pendiente de venta puede aparentar un ingreso. | Producto y responsable de datos | V08 |
+| P1 · Ampliar cohortes | Probar UX rural, accesibilidad, capacidad, compatibilidad de versiones y atención de incidencias. | Diseño, QA y operaciones | V09, V11, V12 |
+| P2 · Expansión | Mercado, sensor dedicado, cursos, tierras y módulo animal dependen de validación propia. | Dirección de producto y especialista de cada área | Pruebas descritas en «Fases posteriores» |
+
+## 1. Producto y decisiones del piloto
+
+**Conservar el foco del productor.** La unidad de valor es una jornada registrada con confianza. Un productor debe poder volver del campo, abrir la finca correcta y saber qué quedó guardado, qué llegó al servidor y qué requiere su atención. Definir la activación como primera finca más primera labor recuperada tras reconexión. Medir semanalmente productores activos entre invitados y cuántos repiten al cabo de cuatro semanas. Incluir fallos y abandonos en el denominador.
+
+**Distinguir propiedad del terreno y control de la cuenta.** A139–150 usa `productor_id` para la finca. En el piloto debe significar responsable del registro operativo. Un arrendatario puede gestionar su producción. El mapa GPS y la acreditación documental son procesos distintos. Si aparecen cogestión o cooperativas, documentar la necesidad de membresía por finca con fechas y alcance antes de ampliar ese modelo.
+
+**Decisiones que cambian costos o comportamiento.** Acordar con el equipo el cultivo y zona piloto, teléfonos mínimos, disponibilidad de Android e iOS, tiempo máximo para operar sin revalidar sesión, tolerancia del lindero y quién responde fuera de horario. Registrar el acuerdo, el responsable y la prueba que lo validará. Un prototipo puede avanzar con supuestos escritos.
+
+## 2. Arquitectura, stack y estructura
+
+| Componente | Recomendación y límite de responsabilidad | Qué exigir al prototipo |
+|---|---|---|
+| Expo y React Native | Mantener captura de campo, GPS y cola local en el móvil. Los componentes presentan estado y las reglas de envío viven en el módulo de sincronización. Usar compilaciones nativas reproducibles con las bibliotecas reales de mapa y SQLite. | Dos equipos físicos, instalación limpia, reinicio durante captura y actualización con pendientes. Conservar compilación, versiones y tamaño. |
+| Next.js | Mantener la vista pública de tarea y el panel interno como superficies independientes de autorización. Validar cada acción administrativa en servidor. Usar respuestas privadas y controlar caché, precarga y telemetría de la vista pública. | Una sesión pública sólo recibe la proyección de tarea acordada. El personal pierde el acceso al vencer su permiso, incluso con la página ya abierta al realizar otra solicitud. |
+| PostgreSQL, PostGIS, Auth y Storage | Usar PostgreSQL como autoridad de operaciones confirmadas. Auth identifica al actor, Storage conserva documentos privados y PostGIS calcula superficie. Reunir las operaciones críticas en transacciones de servidor. | Misma regla de propietario, ciclo y estado desde móvil y web. Conciliar adjunto, registro y permiso tras fallos parciales. |
+| PowerSync | Justificado si el piloto confirma escritura prolongada sin señal. Las descargas se delimitan en Sync Streams y las subidas se autorizan en el backend. Una clave privilegiada nunca forma parte del binario móvil. [Guía de PowerSync](https://docs.powersync.com/integrations/supabase/rls-and-sync-streams) | Medir almacenamiento por finca, primera descarga, edad de cola tras reconexión y reanudación entre versiones. Revisar costo por dispositivo activo. |
+| Mapa, clima y mensajería | MapLibre muestra las capas y Turf da respuesta inmediata. Confirmar derechos comerciales, atribución, exportación y volumen permitido del servicio de imágenes elegido. Mostrar fecha del pronóstico y validar plan de Open-Meteo. Dar prioridad a la agenda local cuando falle un tercero. [Esri](https://developers.arcgis.com/net/offline-maps-scenes-and-data/create-offline-data-from-arcgis-services/) · [Open-Meteo](https://open-meteo.com/en/terms) | Sin mapa descargado, conservar geometría y captura manual. Si falta clima o falla la notificación, la labor sigue consultable. Probar aviso repetido, cancelado y fuera de fecha. |
+
+**Carpetas y contratos.** Conservar las raíces propuestas `mobile/`, `web/`, `supabase/` y `docs/`. En `mobile/src/`, agrupar fincas, agenda y costos por función y reservar componentes comunes para piezas que ya se comparten. En `supabase/`, versionar migraciones, reglas de descarga, pruebas y datos ficticios. Un paquete compartido se justifica para unidades, DTO y estados de error usados por ambas apps. La autoridad de acceso sigue en el servidor aunque ambos clientes compartan validaciones.
+
+**Límite transaccional.** Ejemplo de contrato para corregir un costo: identidad de sesión, finca y recurso, identificador de operación, revisión esperada y campos admitidos. El servidor valida pertenencia y contenido, escribe el cambio y el evento en una transacción y responde con revisión y resultado. Distinguir recibido, aplicado, rechazado y conflicto. Un error de transporte después de confirmar debe poder resolverse con el mismo identificador. Esta decisión evita repartir la conciliación entre pantallas, triggers y conector sin un responsable claro.
+
+## 3. Base de datos y exactitud del negocio
+
+| Entidades y referencia | Crítica y mejora propuesta | Evidencia que cierra el hallazgo |
+|---|---|---|
+| `perfiles`, A124–132 | El alta exige nombre y el perfil referencia Auth. Definir cuándo se crea y cómo se reanuda un alta parcial. Verificar cambios de contacto y elegir una fuente de contacto verificado. La cascada hacia el perfil entra en conflicto con fincas vinculadas al cerrarse la cuenta. | Reintentar el alta produce un perfil. Cambiar número y cerrar una cuenta con fincas y QR tiene un resultado trazable y comprensible. |
+| `fincas` y `lotes`, A139–164 | Usar una sola entrada geográfica por edición y derivar geometría y área en servidor. Guardar fuente, revisión, precisión y superficie efectiva. Comprobar que el lote queda cubierto por la finca. Definir cuándo se permiten linderos compartidos, huecos o lotes superpuestos. | Casos con borde válido, figura inválida, lote exterior y edición posterior de finca. Se conserva la última geometría aceptada ante rechazo. |
+| `cultivos` y ciclo, A134–137 | Un cultivo en finca y lote no distingue rotaciones, temporadas ni siembra simultánea. Añadir ciclo asociado a lote o unidad productiva explícita, fechas, variedad y superficie. Para registros de finca completa, definir reparto o clasificarlos como generales. | Dos ciclos de un mismo lote conservan por separado costos, labores y cosechas. Un gasto general no se duplica entre lotes. |
+| `tareas`, A166–181 | La fecha es un día de campo. Mantener la fecha civil y la zona de operación al programar avisos. Definir transiciones válidas, quién puede cerrar la labor y coherencia con `completada_at`. El nombre de un colaborador es un dato personal. | Una labor del lunes sigue siendo del lunes en el teléfono configurado en otra zona. El QR muestra únicamente los campos seleccionados. |
+| `costos`, A183–195 | Reforzar relación finca–lote–tarea en la base. Distinguir costo, pago, devolución y corrección. Definir moneda, redondeo y valor máximo razonable por tipo. Validar entrada, magnitud y signo de acuerdo con el tipo. | Una tarea de otro lote no recibe el costo. La corrección conserva historia y efecto único aun ante dos envíos concurrentes. |
+| `cosechas`, A197–208 | Registrar cantidad positiva, unidad catalogada, ciclo, merma y disposición. El peso de una caja depende de su presentación. Conservar la conversión aplicada en ese registro. El precio de referencia puede faltar. | Dos presentaciones de caja mantienen sus equivalencias. Precio desconocido aparece como «Sin valorar». Los totales nunca suman kilos y cajas como si fueran lo mismo. |
+| `plantillas_nutricion`, A210–218 | Cultivo, etapa y una dosis en texto hacen imposible validar la base de aplicación. Modelar ficha, versión, estado, unidades, condiciones, fuente y aprobación. Vincular cada asignación a la versión exacta. | La ficha retirada desaparece de nuevas asignaciones y continúa identificable en el historial de labores. |
+| Autorización y auditoría, S21–58 | Las reglas están descritas. Faltan asignaciones con vigencia, concesiones QR, aprobaciones, eventos y deduplicación. Implementar cada conjunto con la función que lo necesita. Excluir sus tablas privadas de la réplica al móvil. | Un usuario tiene su perfil y su finca, y carece de capacidad para cambiar su rol o editar el historial. Un corte entre cambio y evento revierte ambos. |
+
+**Integridad y consulta.** Diseñar claves únicas y referencias compuestas que aseguren pertenencia incluso al editar. Comprobar el caso de relaciones opcionales, especialmente un costo con tarea y sin lote explícito. Crear índices de acceso de acuerdo con consultas reales de agenda, finca y sincronización. Medir el plan de ejecución bajo el rol real de usuario con datos sintéticos de varios productores. Definir unicidad sobre registros activos y el tratamiento del archivado en hijos. Aplicar fechas de servidor y revisiones tanto a altas como a cambios. PostgreSQL calcula el área de una geografía en m². Redondear sólo en presentación al convertir por el factor documentado de 628,86 m² por tarea. [PostGIS · ST_Area](https://postgis.net/docs/ST_Area.html)
+
+**Ejemplo de conciliación para QA.** Cosechar 100 cajas, vender 60 por RD$500, cobrar 40 y registrar RD$18.000 de costo. Sin merma se esperan 40 cajas de existencia, RD$30.000 vendidos, RD$20.000 cobrados y RD$10.000 por cobrar. El valor de las cajas que quedan requiere su criterio de valoración. Aprobar explícitamente la distribución de costo antes de publicar margen o ganancia por tarea.
+
+## 4. Sincronización, GPS y días de campo
+
+1. **Guardado local.** Escribir la entidad y su operación pendiente de forma atómica. Si el disco está lleno o el sistema cierra la app antes del guardado, mostrar el resultado real al volver. Asociar la cola a la cuenta y cifrar la información sensible en reposo según las capacidades verificadas del equipo.
+2. **Envío y reintento.** Ordenar las dependencias finca–lote–labor. Acotar los reintentos con espera progresiva. Si se pierde el acuse de recibo, reconciliar por cuenta, identificador y contenido. Un error definitivo deja una operación visible para corregir. Las operaciones independientes pueden continuar.
+3. **Conflictos.** Para un lindero cambiado en dos teléfonos, conservar ambas propuestas y pedir resolución con vista previa. Un importe corregido desde otra versión exige conciliación explícita. Archivar una finca impide reactivarla por una edición antigua. Mantener marcas de borrado hasta cubrir el período offline acordado y definir resincronización completa para equipos más atrasados.
+4. **Cambio de cuenta y revocación.** Mostrar cuántos pendientes tiene la cuenta que sale y qué opciones tiene el productor para conservarlos. El siguiente usuario recibe su base y su cola. Una revocación se hace efectiva en línea al volver a consultar. Acordar vigencia de acceso offline, bloqueo local y tratamiento de respaldos del teléfono. Una copia ya vista o una captura de pantalla queda fuera del control remoto.
+5. **Precisión de campo.** Guardar precisión reportada, método de medición y fecha. Detectar saltos, permitir pausar o descartar el último punto y revisar el trazado antes de cerrarlo. Probar bajo árboles y a cielo abierto con parcela de referencia. La tolerancia la acuerdan el productor y un agrimensor según uso. Indicar fecha de la imagen satelital sólo si existe metadato fiable. Comparar un sensor dedicado en precisión, batería, soporte y costo antes de adquirirlo.
+
+## 5. UX y UI por recorrido
+
+**Ejemplo de recuperación.** María registró un gasto en el lote Norte y salió de la app sin señal. Al volver, debe encontrar el mismo gasto en la lista, con su importe y el texto «Pendiente de envío». Si otro teléfono ya corrigió ese gasto, la pantalla debe conservar su propuesta, mostrar la versión confirmada y ofrecer una decisión. Un mensaje genérico de error obligaría a María a adivinar si debe registrar el gasto otra vez.
+
+La navegación prevista tiene cinco pestañas y una tarjeta de clima. Conviene diseñar y probar primero el recorrido «seleccionar finca → registrar labor → comprobar guardado». Mantener la finca activa y su lote visibles en la cabecera evita cargar un gasto en la propiedad equivocada. Con una sola finca, seleccionarla automáticamente. Con varias, permitir cambiarla sin perder un borrador. Comprobar en campo si el productor reconoce «labores» para su agenda y «tareas de terreno» para superficie.
+
+| Pantalla | Jerarquía y acción principal | Estado difícil que deberá resolver |
+|---|---|---|
+| Registro y recuperación | Elegir teléfono o correo, explicar por qué se pide el dato, indicar destino parcialmente oculto, permitir corregirlo y retomar el paso pendiente. | Código vencido, reenvío limitado o falta de señal. Conservar los datos ya introducidos y ofrecer un camino claro para recuperar el acceso sin visitar la finca. |
+| Inicio | Finca activa, próxima labor, estado de envío y acción «Registrar labor». En la primera visita, «Crear mi primera finca». | Distinguir una cuenta sin fincas, una primera descarga en curso y una descarga fallida. Mostrar última actualización en hora local. |
+| Finca, lote y mapa | Alternar lista y mapa. Mostrar tamaño en tareas de terreno y m². En el recorrido, controles «Pausar», «Deshacer punto» y «Revisar lindero». La revisión muestra superficie, método y precisión disponible. | GPS denegado, batería baja, imagen ausente o salida accidental. Conservar el borrador. Ofrecer dibujo manual, edición de puntos y consulta de la ficha textual del lote. |
+| Agenda y labor | Mostrar finca, lote opcional, labor y fecha. Guardar sin conexión. Mantener observaciones opcionales y separar marcar hecha de eliminar. | Si el envío es rechazado, indicar el campo que requiere corrección y conservar el resto. Tras un conflicto, explicar qué cambió y permitir revisar antes de sobrescribir. |
+| Compartir | Previsualizar exactamente la vista del colaborador, escoger vencimiento y mostrar «Retirar acceso». Para el colaborador, una página ligera con instrucción, fecha y referencia acordada. | Tarea sin sincronizar, enlace vencido o revocado. Explicar cuándo podrá compartirse. Al abrir un enlace inválido, mostrar una respuesta neutra y cómo pedir uno nuevo al productor. |
+| Costos y cosechas | Cantidad y unidad juntas. Mostrar moneda, fecha, ciclo y destino. En el resumen, separar producción, gastos, venta y cobro según las funciones habilitadas. | Entrada decimal ambigua, unidad no convertible o precio faltante. Mostrar el valor interpretado antes de guardar y permitir corregir sin rehacer la captura. |
+| Perfil, ayuda y administración | En el móvil, mostrar cuenta activa, pendientes, ayuda y baja. En la web interna, presentar caso, alcance, vencimiento y confirmación al conceder acceso o retirar una ficha. | Al cerrar sesión indicar el destino de los borradores. Si vence el acceso de soporte, retirar datos visibles en la siguiente validación y dejar una vía para solicitar otro caso. |
+
+**Vocabulario del guardado.** Usar «Guardado en este teléfono» tras confirmar la escritura local, «Pendiente de envío» mientras está en cola, «Guardado en el servidor» al recibir confirmación y «Requiere revisión» cuando el productor debe actuar. Una barra de cobertura informa sobre red. El estado de cada labor proviene de su operación. Probar con productores si comprenden en qué momento podrían recuperar el dato desde otro teléfono.
+
+**Sistema visual mínimo.** Definir tokens de color y tipografía, espaciado, campos, botones, mensajes de error y estados de foco. En mapa, combinar trazo, relleno, leyenda y texto para distinguir finca, lote y borrador incluso sobre imágenes claras u oscuras. Asignar al mismo icono y texto siempre el mismo estado. Usar controles amplios operables con una mano, reservar una acción principal por paso y permitir ampliar la letra con el sistema. Medir contraste también sobre el mapa y bajo sol real.
+
+**Accesibilidad verificable.** Para la web pública y administrativa, usar WCAG 2.2 AA como objetivo. Comprobar contraste de texto normal de al menos 4,5:1 y de texto grande de 3:1, navegación completa por teclado, foco visible, etiquetas persistentes, anuncio de errores y alternativa a arrastrar puntos. En Android, adoptar 48 × 48 dp como objetivo táctil. En iOS, probar tamaño dinámico y VoiceOver. Cubrir TalkBack, texto ampliado, orientación y registros sin depender de color. Incluir entrada alternativa de vértices y verificación de un lote por nombre/superficie cuando la tarea no exija ver el mapa. [W3C · WCAG 2.2](https://www.w3.org/TR/WCAG22/) · [Android · objetivos táctiles](https://developer.android.com/codelabs/starting-android-accessibility)
+
+**Estudio de campo.** Propuesta para una primera ronda: cinco productores con distintas edades, experiencia digital y calidad de conectividad. Observarlos en equipos reales realizando cuatro ejercicios sin guía: crear finca, registrar labor sin señal, identificar si llegó al servidor y revocar un QR. Anotar errores críticos, tiempo, necesidad de ayuda y frase usada para interpretar los estados. Meta exploratoria: al menos cuatro de cinco completan los recorridos y todos reconocen un guardado pendiente. Una confusión que exponga datos o pierda trabajo obliga a corregir y repetir ese recorrido. La muestra detecta problemas de uso y se amplía antes de generalizar resultados.
+
+## 6. Seguridad, privacidad y auditoría
+
+**Datos que salen del teléfono.** Inventariar también lo que revelan los servicios auxiliares. Una consulta de clima puede usar una localidad o coordenada de precisión reducida. Las peticiones de teselas revelan al proveedor la zona visualizada. Registrar esta finalidad y comprobar el tráfico del teléfono con datos ficticios. En dispositivos compartidos, mostrar por defecto recordatorios discretos en la pantalla bloqueada. La apertura automática de una vista previa de mensajería tampoco debe contar como confirmación de lectura por el colaborador.
+
+**Identidad y autorización.** Aplicar privilegios mínimos por defecto y permisos de fila y columna en todo recurso expuesto. Cubrir lecturas, altas, ediciones, archivados y operaciones en lote, con comprobación tanto del estado anterior como del nuevo. Derivar el actor de su sesión. Probar propietarios, otros productores, visitante QR, soporte con caso vencido y servicios de sincronización. El permiso privilegiado se revalida en servidor. Guardar secretos por entorno, rotarlos y verificar que claves de administración quedan fuera de compilaciones, analítica y mapas de código fuente. [Supabase · RLS](https://supabase.com/docs/guides/database/postgres/row-level-security)
+
+**Concesiones QR y archivos.** El diseño vigente usa enlace con secreto en fragmento y ruta fija. La vista envía el secreto para validación, recibe los campos elegidos y mantiene el resultado sin caché compartida. Definir el comportamiento al refrescar la página tras retirar el fragmento. La validez se comprueba en cada nueva lectura para tarea, finca, lote y vigencia. La revocación requiere red y afecta a futuras consultas. Para documentos, usar almacenamiento privado, límites de tamaño y tipo, validación de contenido y acceso temporal. Si se aceptan cargas del público, disponer de cuarentena y manejo seguro antes de habilitar vistas previas. Registrar un identificador interno del recurso en la auditoría.
+
+**Operación del acceso privilegiado.** S11–19 propone MFA, aprobaciones separadas y acceso excepcional de soporte por caso. Falta decidir la provisión de los primeros administradores, recuperación tras pérdida de su segundo factor y cómo se revisa un acceso de emergencia. Designar titulares y suplentes, establecer duración máxima y probar pérdida de un administrador con datos ficticios. Cada acción debe identificar al operador real. El acceso excepcional no concede capacidad de publicar fichas.
+
+**Logs y privacidad.** Mantener los cuatro canales de S28–37 y la transacción de auditoría para cambios críticos. Para un rechazo usar el canal que observa la decisión. Revisar también pasarela, proxy, informes de caídas y exportaciones: el filtrado aplicado por la app sólo cubre su propia salida. Ejecutar pruebas con marcadores ficticios para token, teléfono, coordenadas y notas. Medir quién puede leer, exportar y depurar registros. Los valores actuales de 30 días, 90 días y 12 meses son supuestos de dimensionamiento. Validarlos con privacidad, capacidad contractual, restauración y eliminación verificable. [OWASP · Logging Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+
+**Protección de datos en RD y distribución.** Completar un inventario que asigne a cada dato finalidad, visibilidad, proveedor, región de tratamiento, conservación y mecanismo de corrección o baja. Revisar con asesoría local la aplicación de la Ley 172-13 y el aviso al productor. Si se distribuye una app que crea cuentas, diseñar desde el alta la vía de eliminación que corresponda a cada tienda, incluida la solicitud web en Google Play. Definir cómo se revalida la identidad, se procesan datos de finca y se reaplican bajas sobre copias restauradas. Contrastar los formularios de privacidad de las tiendas con el tráfico real de cada SDK. [Ley dominicana 172-13](https://www.sb.gob.do/regulacion/leyes/ley-no-172-13-proteccion-de-los-datos/) · [Apple · eliminación de cuentas](https://developer.apple.com/support/offering-account-deletion-in-your-app/) · [Google Play · eliminación de cuentas](https://support.google.com/googleplay/android-developer/answer/13327111)
+
+## 7. Contenido agronómico y fases posteriores
+
+**Primera ficha.** Elegir un cultivo y una zona. Registrar variedad si procede, etapa, suelo y fecha del análisis disponible, riego, unidad y base de aplicación, fuente, límites de uso, vigencia y responsable profesional. Una ficha incompleta queda en borrador. Conservar la versión que vio el productor y la labor a la que se aplicó. Si se retira una ficha, impedir nuevas asignaciones en línea y, en el móvil, restringir su uso cuando caduque la autorización de uso offline acordada con el agrónomo. Al reconectar, la retirada llega con identificación de las labores afectadas. Probar que una labor histórica sigue siendo interpretable.
+
+**Insumos, formación y exportación.** Mantener distintos los materiales educativos, el catálogo comercial y las pautas aprobadas. Para protección vegetal, el profesional revisa el registro, uso autorizado, etiqueta, protección y plazos aplicables. Registrar el lote de insumo cuando se requiera trazabilidad. Un curso de pago puede enseñar a documentar origen, labores, cosecha, empaque y despacho. La decisión de exportar requiere los requisitos del producto y país de destino y las verificaciones oficiales aplicables. [Ministerio de Agricultura · registro de plaguicidas](https://agricultura.gob.do/servicios/registro-de-productos-comerciales-de-plaguicidas-agricolas/) · [Ministerio de Agricultura · exportación vegetal](https://agricultura.gob.do/servicios/informacion-sobre-procedimientos-para-la-exportacion-de-productos-y-sub-productos-de-origen-vegetal/)
+
+| Fases posteriores | Condición para invertir | Prueba que justifica ampliar |
+|---|---|---|
+| Suplidores y compradores | Validar en una zona disponibilidad real, unidades, calidad, fecha, entrega y quién atiende reclamos. Definir alcance y vigencia de la acreditación visible. | Una oferta permite cotizar. Si se incorpora reserva, dos pedidos simultáneos no consumen la misma existencia. Cancelar devuelve disponibilidad una sola vez. |
+| Formación de pago | Definir temario, competencia evaluada, instructor, costo, reembolso y soporte. | Un productor puede demostrar la competencia ofrecida y distinguir la constancia de curso de una certificación de producto. |
+| Tierras y sensor | Separar el lindero operativo de una mensura o de una acreditación de titularidad. Verificar mandato y documentos de quien anuncia. Comparar sensor y móvil sobre referencias acordadas. | El anuncio identifica alcance y vigencia de lo revisado sin publicar títulos ni coordenadas privadas. El sensor supera el umbral de utilidad y costo aceptado por el equipo. |
+| Ganadería | Crear un dominio y revisión veterinaria propios si el piloto identifica demanda. Especie, animal o grupo, explotación, eventos y retiro aplicable requieren trazabilidad específica. | Un veterinario habilitado valida el modelo y una historia de eventos por animal o grupo antes de ofrecer recomendaciones. |
+
+## 8. Operación, capacidad y recuperación
+
+**Entornos y entrega.** Separar desarrollo, preproducción y producción en credenciales, bases, almacenamiento, mapas y canales EAS. Mantener control de versiones, dependencias fijadas, revisión de cambios y compilación reproducible. La integración continua debe verificar tipos, reglas de dominio, migraciones desde vacío y desde la versión anterior, permisos y recorridos críticos. Escanear dependencias y secretos y asignar responsable a los hallazgos. Firmar y proteger el acceso a los canales de distribución.
+
+**Versiones móviles y migraciones.** Un teléfono puede reconectar con SQLite y operaciones de la versión anterior. Añadir campos y contratos de forma compatible, desplegar lectores compatibles, migrar datos y retirar el formato antiguo una vez medida su desaparición. Ensayar instalación nueva, actualización con cola pendiente y retorno a una versión compatible. Una actualización OTA debe compartir el runtime nativo adecuado. Para errores de esquema preparar una migración correctiva que preserve escrituras ya aceptadas. [Expo · versiones de runtime](https://docs.expo.dev/eas-update/runtime-versions/)
+
+**Copias y recuperación.** Asignar responsables separados para copia y comprobación. Respaldar base, objetos de Storage, configuración de autorización y sincronización, y prever la recuperación segura de claves. El respaldo de base de Supabase incluye metadatos de Storage; los archivos necesitan su propia estrategia. Restaurar en aislamiento y conciliar finca, adjunto y permisos. Reaplicar bajas, revocaciones y fichas retiradas anteriores a la reapertura. Medir pérdida máxima de datos ya confirmados (RPO) y tiempo de restablecimiento (RTO). El trabajo que sólo estaba en un teléfono requiere un procedimiento distinto. Acordar ambos objetivos con negocio antes de captar datos. [Supabase · alcance de las copias](https://supabase.com/docs/guides/platform/backups)
+
+**Rendimiento y costo.** Crear un conjunto de carga basado en la cohorte prevista, fincas por productor, vértices por lindero, labores por jornada y días máximos sin señal. Incluir reconexión simultánea al final de la jornada. Registrar el dispositivo, la señal, el tamaño de descarga, p50/p95 de guardado local y de conciliación, fallos y memoria. Objetivos exploratorios: confirmación local p95 de 1 segundo en el equipo mínimo acordado, y 20 operaciones válidas conciliadas en 2 minutos tras recuperar una conexión estable de prueba. Ajustar con datos reales. Medir costo mensual por productor activo incluyendo SMS, mapas, sincronización, almacenamiento, transferencia, copias, soporte y revisión profesional. Alertar por consumo diario y probar el comportamiento al agotar una cuota.
+
+**Guardia y decisión de pausa.** Seguridad investiga exposición, operaciones investiga restauración/colas y dirección técnica atiende fichas. Establecer contacto titular y suplente, canal de escalamiento, mensajes en español para incidentes y forma de comprobar la recuperación. Ante exposición entre productores, pérdida confirmada de trabajo o una recomendación grave incorrecta, pausar el canal afectado y las altas si corresponde. Preservar borradores locales. Ensayar suspensión de QR, publicación agronómica o actualizaciones por separado y registrar quién puede reabrir cada función.
+
+## 9. Matriz de verificación
+
+Todos los casos están pendientes de ejecución en el producto. Usar datos ficticios, identificar la versión de app, migración y reglas de descarga y conservar evidencia depurada. Automatizar invariantes y recorridos repetibles. Reservar trabajo de campo para precisión, usabilidad, batería y condiciones físicas.
+
+| Caso | Escenario | Resultado exigido y evidencia |
+|---|---|---|
+| V01 · Aislamiento | Dos productores y dos fincas. Misma persona alterna entre cuentas en un equipo. Incluir API, descarga, cola y documentos. | Cada cuenta sólo ve sus datos. Un registro hijo queda en la finca correcta. Una sesión saliente no puede atribuir su trabajo al siguiente usuario. Guardar resultados por canal. |
+| V02 · Jornada offline | Registrar 20 operaciones dependientes y volver a abrir la app sin señal. Incluir disco lleno, cierre antes/después del guardado local, pérdida del acuse y un rechazo definitivo. | Cada guardado confirmado localmente sobrevive al reinicio y cada operación válida llega una vez. Las pendientes quedan identificadas y una inválida no bloquea trabajos independientes. Conciliar identificadores y versiones. |
+| V03 · Concurrencia y auditoría | Dos dispositivos corrigen el mismo costo. Simular indisponibilidad de la auditoría antes de confirmar y reenvío después de confirmar. | Un conflicto conserva ambas intenciones. Cada cambio aceptado tiene un único evento. Una transacción incompleta mantiene la versión previa y permite reintento. |
+| V04 · Ciclo de cuenta | Alta interrumpida, recuperación, cambio de teléfono, revocación de rol y baja con finca activa, QR y dispositivo atrasado. Incluir soporte temporal. | Un único perfil, permisos internos revocados en la próxima acción en línea, acceso de soporte trazable y solicitud de baja reconciliada. Las operaciones antiguas no reactivan datos retirados. |
+| V05 · Mapa | Parcela de referencia, lote con borde compartido, polígono que se cruza, GPS denegado y mapa sin imágenes. Editar la finca con lotes existentes. | Se aceptan las relaciones acordadas y se explican los rechazos. Se conserva el borrador. Área y conversión coinciden dentro de la tolerancia de campo aprobada. |
+| V06 · QR y logs | Emitir, reenviar, refrescar, revocar y archivar la finca. Examinar la vista previa al compartir y los registros con marcadores ficticios. | Las nuevas consultas reciben sólo los campos autorizados mientras la concesión esté vigente. Cero apariciones de marcadores sensibles en los canales estudiados. Guardar evidencia por proveedor. |
+| V07 · Agronomía | Aprobar versión A, editar borrador B, retirar A con un teléfono sin señal y reconectarlo. | El historial identifica lo utilizado. Cada nueva asignación respeta vigencia, retiro y autorización offline. La revisión identifica al profesional y a la versión. |
+| V08 · Economía | Repetir el ejemplo de 100 cajas, dos ciclos, costo general, merma, cambio de presentación y cosecha sin precio. | Conciliación por ciclo y unidad. «Sin valorar» conserva la cantidad física. Ninguna venta ni cobro aparece al registrar exclusivamente una cosecha. |
+| V09 · UX y accesibilidad | Probar las cuatro tareas de campo, teclado en la web y lector de pantalla en las plataformas habilitadas. Incluir zoom/texto ampliado y flujo sin mapa utilizable. | Informe por tarea y participante anonimizado, barreras reproducibles y evidencia de repetición tras corregir. Comprensión de «pendiente» y de la revocación del QR. |
+| V10 · Recuperación | Restaurar base y archivos en aislamiento a una fecha anterior a una revocación y a una baja. Medir tiempo y registros afectados. | Se recuperan adjuntos, permisos y trazabilidad. Antes de reconectar se reaplican restricciones vigentes. RPO y RTO quedan medidos frente a objetivos aprobados. |
+| V11 · Entrega de versiones | Actualizar con cola pendiente, sincronizar desde la versión anterior y ensayar retirada de una actualización incompatible con el binario. | Se conservan cola y datos. El despliegue gradual puede detenerse. La recuperación mantiene lecturas y las escrituras aceptadas. |
+| V12 · Capacidad y operación | Reconexiones simultáneas, interrupción de un proveedor, exceso de cuota, fallo de notificación y ausencia de señal periódica del colector. | Medir percentiles, costo y retraso de réplica. Alerta al titular, continuidad de captura local y recuperación confirmada por una operación de prueba. |
+
+## 10. Secuencia de entrega
+
+| Hito y dependencia | Qué se entrega | Quién acepta y con qué evidencia |
+|---|---|---|
+| 0 · Bases del piloto | Definir zona, cultivo, dispositivos, tareas esenciales y alcance de acceso offline. Fijar costo admisible, tolerancia de área y objetivos de recuperación. Registrar qué parámetros siguen provisionales. | Producto, referentes de campo, agrónomo y operaciones entregan una hoja de decisiones. |
+| 1 · Primer recorrido privado | Identidad, perfil, una finca, primera migración, permisos, auditoría y copia local. Evaluar el stack con datos ficticios. | Backend, móvil y QA reproducen V01 y la parte inicial de V02 y V04 en una compilación identificable. |
+| 2 · Jornada recuperable | Lotes, agenda privada, cola persistente, conflictos, geometría y estados de UX. En paralelo, preparar copias y controles de privacidad. | Producto y QA cierran V02, V03, V04 y V05 para las funciones desplegadas. Guardan resultados de restauración V10 antes del primer dato real. |
+| 3 · Piloto por invitación | Un grupo pequeño usa sólo las funciones que pasaron sus pruebas. Capacitar soporte y observar el trabajo de campo. | Producto y operaciones revisan V09 y las incidencias por cohorte. Se puede pilotear una agenda privada mientras se verifican QR, costos o fichas. |
+| 4 · Habilitación por función | Activar QR tras V06, contenido técnico tras V07 e indicadores económicos tras V08. Verificar dependencias y publicación gradual. | Responsable de cada función firma la aceptación y sabe suspenderla de manera independiente. |
+| 5 · Apertura pública | Compatibilidad con clientes anteriores, políticas de tiendas, límites de gasto, guardia y simulacro de recuperación. Cerrar incidencias que puedan exponer datos, perder trabajo o publicar una pauta incorrecta. | Producto, seguridad, operaciones y agronomía cuando aplique registran decisión, evidencia V01–V12 aplicable, riesgos residuales, fecha y cohorte. |
+
+**Preguntas pendientes para dirección.** ¿Quién gestiona una finca cuando cambia de arrendatario? ¿Cuánto tiempo puede un teléfono compartido abrir datos privados sin conexión? ¿Qué precisión cambia una decisión agrícola? ¿Quién costea los mapas offline y la revisión profesional? ¿Qué saldo se muestra cuando hay gastos generales sin distribuir? ¿Quién puede detener el lanzamiento y quién puede reabrirlo? Resolverlas durante el hito que dependa de la respuesta. El piloto permite medir el resto de los supuestos sin comprar hardware ni comprometer fechas públicas.
+
+**Formato solicitado del dictamen de Claude.** Una fila por hallazgo con fuente y líneas, gravedad, hito, evidencia disponible, cambio propuesto, responsable y prueba. Adjuntar el modelo revisado y un recorrido de pantalla con estados vacío, cargando, guardado local, sincronizado, rechazado y recuperado. Cerrar con las tres primeras entregas que ejecutaría y el motivo de ese orden.
+
+## Anexos | Textos fuente para revisión independiente
+
+Las copias siguientes reproducen el texto de los dos documentos vigentes en la carpeta revisada. Para localizar la evidencia, contar desde el encabezado de cada original como línea 1. Los enlaces relativos que aparecen en las copias corresponden a sus ubicaciones en el proyecto.
+
+### Fuente A | certic-agro-estructura.md
+
+SHA-256 del archivo original: `ef19b273a79b1415cd41f84fc15744a2fc3bf30b618167e21cdba97f55bd8f28`.
+
+~~~~text
+# CERTIC AGRO — Estructura del proyecto (Fase 1: Productor)
+
+## Alcance de la Fase 1
+
+El productor es el primer usuario con cuenta de negocio. El colaborador consulta una tarea por enlace y el equipo interno opera los permisos, el soporte y las fichas. Los perfiles comerciales de suplidores y compradores y la venta de fincas vienen después.
+
+1. Registro e inicio de sesión (teléfono o correo).
+2. Fincas: dibujar el lindero en el mapa (tocando puntos o caminando con GPS), calcular el área en m² y en **tareas** (1 tarea = 628.86 m²).
+3. Lotes: áreas delimitadas dentro de cada finca.
+4. Agenda de producción: tareas (abono, fertilización, deshierbe, corte, etc.) que se comparten con los colaboradores por link o QR.
+5. Costos y cosechas por finca, lote y ciclo. Mostrar el valor estimado de la producción. El margen requiere ventas registradas y una regla de asignación de costos.
+6. Plantillas de nutrición por cultivo (cargadas por el equipo, validadas por un agrónomo).
+7. Una sesión ya habilitada permite capturar fincas, lotes y labores sin señal. La primera autenticación, la emisión o revocación de enlaces y las decisiones administrativas requieren conexión. Al reconectar, el servidor comprueba de nuevo los permisos.
+
+La [especificación de roles, auditoría y operación](docs/seguridad-y-operacion.md) define quién autoriza cada acción, qué se registra y cómo probarlo. Las rutas y los esquemas de este documento representan la arquitectura propuesta.
+
+---
+
+## Stack
+
+| Parte | Tecnología |
+|---|---|
+| App móvil | React Native + Expo (expo-router), TypeScript |
+| Web | Next.js (App Router), TypeScript |
+| Backend | Supabase (Postgres + PostGIS + Auth + Storage) |
+| Offline | PowerSync (SQLite local ↔ Supabase) |
+| Mapas | MapLibre (react-native: @maplibre/maplibre-react-native) + imágenes satelitales de Esri |
+| Área | @turf/area, @turf/helpers |
+| GPS | expo-location |
+| QR | react-native-qrcode-svg |
+| Notificaciones | expo-notifications (luego WhatsApp Cloud API) |
+| Builds | EAS Build + EAS Update |
+
+---
+
+## Estructura de carpetas
+
+```
+certic-agro/
+├── mobile/                         # App del productor (Expo)
+│   ├── app/                        # Rutas (expo-router)
+│   │   ├── _layout.tsx             # Providers: Supabase, PowerSync, tema
+│   │   ├── (auth)/
+│   │   │   ├── login.tsx
+│   │   │   └── registro.tsx
+│   │   └── (tabs)/
+│   │       ├── _layout.tsx         # Tabs: Inicio, Fincas, Agenda, Costos, Perfil
+│   │       ├── index.tsx           # Inicio: resumen, próximas tareas, clima
+│   │       ├── fincas/
+│   │       │   ├── index.tsx       # Lista de fincas
+│   │       │   ├── nueva.tsx       # Dibujar finca en el mapa
+│   │       │   ├── [id].tsx        # Detalle: mapa, lotes, área, costos
+│   │       │   └── [id]/lote-nuevo.tsx
+│   │       ├── agenda/
+│   │       │   ├── index.tsx       # Calendario/lista de tareas
+│   │       │   ├── nueva.tsx
+│   │       │   └── [id].tsx        # Detalle + botón compartir (QR/link)
+│   │       ├── costos/
+│   │       │   ├── index.tsx       # Gastos, cosechas y rentabilidad
+│   │       │   └── nuevo.tsx
+│   │       └── perfil.tsx
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── map/
+│   │   │   │   ├── FincaMap.tsx        # Mapa satelital con polígonos
+│   │   │   │   ├── DrawPolygon.tsx     # Dibujar tocando puntos
+│   │   │   │   └── WalkPerimeter.tsx   # Grabar lindero caminando con GPS
+│   │   │   ├── tareas/TareaCard.tsx
+│   │   │   ├── QrCompartir.tsx
+│   │   │   └── ui/                     # Botones, inputs, tarjetas
+│   │   ├── lib/
+│   │   │   ├── supabase.ts
+│   │   │   ├── powersync.ts            # Conexión y conector de subida
+│   │   │   ├── area.ts                 # m² ↔ tareas con Turf
+│   │   │   └── clima.ts                # Open-Meteo
+│   │   ├── db/
+│   │   │   └── schema.ts               # Datos y columnas autorizados para esta cuenta
+│   │   ├── hooks/
+│   │   │   ├── useFincas.ts
+│   │   │   ├── useTareas.ts
+│   │   │   ├── useUbicacion.ts
+│   │   │   └── useSync.ts              # Estado online/offline
+│   │   ├── types/                      # Tipos compartidos
+│   │   └── theme/                      # Colores, tipografía
+│   ├── app.config.ts
+│   └── eas.json
+│
+├── web/                            # Next.js
+│   └── app/
+│       ├── t/page.tsx              # Entrada pública al QR, con ruta fija
+│       ├── admin/
+│       │   ├── productores/page.tsx
+│       │   ├── plantillas/page.tsx # Cargar plantillas de nutrición
+│       │   └── cultivos/page.tsx
+│       └── login/page.tsx
+│
+├── docs/seguridad-y-operacion.md   # Roles, registros, responsables y pruebas de salida
+└── supabase/
+    ├── migrations/
+    │   └── 0001_init.sql
+    ├── seed.sql                    # Datos ficticios para desarrollo y pruebas
+    ├── tests/                      # Pruebas de permisos, integridad y auditoría
+    └── powersync/                  # Configuración versionada de Sync Streams
+```
+
+---
+
+## Base de datos (Supabase)
+
+El siguiente SQL es un boceto de las entidades de producción. La primera migración ejecutable debe incorporar permisos, restricciones y auditoría en la misma entrega.
+
+- El móvil genera los identificadores de las entidades que crea sin señal. El servidor asigna los identificadores de auditoría y confirma la identidad de quien escribe.
+- Los datos operativos llevan fechas de creación, modificación y archivado. Los catálogos se distribuyen por versión y estado de publicación.
+- El polígono se guarda como **GeoJSON (`jsonb`)** porque eso sincroniza bien con SQLite. Un trigger lo convierte a `geography` de PostGIS en el servidor para las consultas espaciales.
+- La seguridad por fila (RLS), los permisos por columna y las relaciones entre finca, lote y tarea se comprueban en el servidor. Los permisos de los archivos privados y los filtros de descarga del móvil cubren sus respectivos canales.
+
+```sql
+create extension if not exists postgis;
+
+create type tipo_tarea as enum ('abono','fertilizacion','fumigacion','riego','deshierbe','corte','siembra','cosecha','otro');
+create type estado_tarea as enum ('pendiente','en_proceso','hecha');
+create type categoria_costo as enum ('insumo','mano_obra','transporte','maquinaria','otro');
+
+create table perfiles (
+  id uuid primary key references auth.users on delete cascade,
+  nombre text not null,
+  telefono text,
+  provincia text,
+  municipio text,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+
+create table cultivos (
+  id uuid primary key default gen_random_uuid(),
+  nombre text not null unique          -- banano, arroz, plátano, etc.
+);
+
+create table fincas (
+  id uuid primary key,
+  productor_id uuid not null references perfiles(id),
+  nombre text not null,
+  cultivo_id uuid references cultivos(id),
+  poligono jsonb not null,             -- GeoJSON Polygon
+  geom geography(Polygon,4326),        -- llenado por trigger
+  area_m2 numeric not null,
+  area_tareas numeric generated always as (area_m2 / 628.86) stored,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+  deleted_at timestamptz
+);
+
+create table lotes (
+  id uuid primary key,
+  finca_id uuid not null references fincas(id),
+  nombre text not null,
+  cultivo_id uuid references cultivos(id),
+  poligono jsonb not null,
+  geom geography(Polygon,4326),
+  area_m2 numeric not null,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+  deleted_at timestamptz
+);
+
+create table tareas (
+  id uuid primary key,
+  finca_id uuid not null references fincas(id),
+  lote_id uuid references lotes(id),
+  tipo tipo_tarea not null,
+  titulo text not null,
+  descripcion text,
+  fecha_programada date not null,
+  estado estado_tarea not null default 'pendiente',
+  asignado_a text,                     -- nombre del colaborador (no necesita cuenta)
+  completada_at timestamptz,
+  notas text,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+  deleted_at timestamptz
+);
+
+create table costos (
+  id uuid primary key,
+  finca_id uuid not null references fincas(id),
+  lote_id uuid references lotes(id),
+  tarea_id uuid references tareas(id),
+  categoria categoria_costo not null,
+  descripcion text,
+  monto numeric(12,2) not null,        -- RD$
+  fecha date not null,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+  deleted_at timestamptz
+);
+
+create table cosechas (
+  id uuid primary key,
+  finca_id uuid not null references fincas(id),
+  lote_id uuid references lotes(id),
+  fecha date not null,
+  cantidad numeric not null,
+  unidad text not null,                -- quintales, cajas, racimos...
+  precio_unitario numeric(12,2),
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+  deleted_at timestamptz
+);
+
+create table plantillas_nutricion (
+  id uuid primary key default gen_random_uuid(),
+  cultivo_id uuid not null references cultivos(id),
+  etapa text not null,                 -- siembra, crecimiento, floración...
+  producto text not null,
+  dosis text not null,
+  frecuencia text,
+  notas text                          -- la aprobación referencia al profesional y a una versión de la ficha
+);
+```
+
+En la migración, derivar `geom` y `area_m2` del polígono validado y actualizar `updated_at` en el servidor. Exigir que un lote pertenezca a la finca indicada y que los costos sean coherentes con su tarea. Diseñar las asignaciones de permisos, acreditaciones, versiones de fichas, enlaces y eventos según el [modelo de seguridad](docs/seguridad-y-operacion.md#modelo-de-acceso).
+
+---
+
+## Flujos clave
+
+**Dibujar finca**
+
+1. Mapa satelital centrado en la ubicación del productor.
+2. Modo A: toca los puntos del lindero. Modo B: "Caminar lindero", que graba un punto GPS cada X metros.
+3. Turf calcula el área → se muestra en tareas y m².
+4. Se guarda local (PowerSync) → se sube cuando hay señal.
+
+**Compartir tarea**
+
+1. El productor elige una tarea sincronizada, revisa los campos públicos y fija un vencimiento.
+2. El servidor comprueba la titularidad y el estado de la tarea, finca y lote, emite un enlace de lectura y conserva la huella del token. La app comparte el enlace por WhatsApp o QR.
+3. La web comprueba la concesión en cada lectura. Revocarla o archivar la tarea, finca o lote impide nuevas consultas. El productor puede seguir editando una tarea privada sin activar esta función.
+
+**Rentabilidad**
+
+- Mostrar cosecha física, gastos y valor estimado por ciclo. Cuando se incorporen ventas y cobros, distinguir lo vendido, lo cobrado y el margen según el costo asignado.
+
+---
+
+## Convenciones
+- Todo en TypeScript.
+- Interfaz en español dominicano sencillo, letras grandes, botones grandes (usuarios del campo).
+- Moneda RD$, área en tareas primero y m² después.
+- Nombres de tablas y campos en español, snake_case.
+- Componentes en PascalCase y hooks con `use`.
+
+---
+
+## Orden de construcción
+
+1. **Cuenta y finca privada.** Entregar el alta, los permisos por fila y columna, el registro de cambios sensibles y las pruebas con dos productores ficticios. Comprobar la recuperación y la baja de cuenta con fincas asociadas.
+2. **Jornada sin señal.** Dibujar finca y lote, cerrar la app, reconectar, repetir un envío y cambiar de cuenta en el mismo teléfono. Conciliar datos y eventos con el servidor.
+3. **Agenda y colaboración.** Entregar la agenda privada, después el enlace revocable. Verificar su caducidad y que ningún registro técnico conserve el token.
+4. **Costos y cosechas.** Conciliar importes y unidades por ciclo. Auditar las correcciones de costos.
+5. **Plantillas y administración.** Probar borrador, aprobación y retiro por versión. Validar acceso temporal de soporte y revisión independiente de permisos.
+6. **Piloto y apertura.** Probar alertas, restauración, depuración de registros y respuesta a incidentes. Evaluar los [criterios de salida](docs/seguridad-y-operacion.md#pruebas-de-salida). Incorporar clima y notificaciones después de validar el recorrido de campo.
+~~~~
+
+### Fuente S | docs/seguridad-y-operacion.md
+
+SHA-256 del archivo original: `6db4520b8c6b33e71b07f685d42ff4bacae5782459dd26d8295d5f323c9beed7`.
+
+~~~~text
+# CERTIC AGRO | Roles, auditoría y operación
+
+**Estado al 1 de diciembre de 2026.** La revisión inicial encontró un diseño SQL, cuatro nombres de rol y fechas de modificación. En la carpeta revisada no había configuración de captura, archivos de logs, políticas ejecutables ni resultados de pruebas. Esta especificación establece los controles propuestos y la evidencia con la que el equipo podrá verificarlos. Complementa la [arquitectura del proyecto](../certic-agro-estructura.md).
+
+## Modelo de acceso
+
+La cuenta identifica a la persona. El permiso define una acción sobre un recurso y su alcance. Una acreditación expresa qué documento o condición revisó CERTIC AGRO, quién lo revisó y hasta cuándo es válido. Una misma persona podrá producir, vender y comprar con una cuenta. Obtener una acreditación de suplidor nunca concede permisos administrativos.
+
+| Actor | Alcance y operaciones permitidas | Control y responsable |
+|---|---|---|
+| Productor | Gestiona sus propias fincas, lotes, labores, costos y cosechas. Decide qué tarea comparte y puede retirar el enlace. | El servidor deriva la cuenta de la sesión y comprueba titularidad y pertenencia en cada escritura. El alta crea el perfil de forma idempotente. |
+| Colaborador por QR | Lee los campos publicados de una tarea vigente. Puede recibir un enlace reenviado. | El productor concede y revoca la lectura. La apertura del enlace acredita uso de la concesión, sin identificar a la persona que lo abrió. Confirmar labores requerirá identidad y un permiso posterior. |
+| Editor de contenido | Prepara versiones de fichas en borrador. | El responsable editorial asigna la tarea. La edición de una ficha publicada produce un borrador nuevo. |
+| Agrónomo revisor | Aprueba o retira una versión concreta dentro de su especialidad. | La dirección técnica valida su habilitación. Para el piloto se propone un segundo profesional habilitado cuando el autor sea también el revisor asignado. |
+| Soporte | Consulta estado de cuenta, versión y códigos de error para atender un caso. El acceso excepcional a una finca se limita a los campos necesarios, en lectura. | Identidad individual, MFA, número de caso, autorización del productor y vencimiento. Se registran apertura, consulta y cierre. |
+| Administrador de accesos | Concede y revoca funciones internas. | MFA y autorización en servidor. Otro administrador habilitado aprueba las altas privilegiadas. Nadie se concede permisos a sí mismo. El alta inicial se documenta durante la provisión del entorno. |
+| Responsable de seguridad y auditor | Seguridad atiende alertas. El auditor consulta eventos y revisa los cambios de privilegios y accesos de soporte. | Lectura restringida, exportaciones autorizadas y auditadas. Los roles de aplicación carecen de permisos de edición o borrado del historial. |
+| Suplidor y comprador · fase comercial | El suplidor gestiona su catálogo y ofertas. El comprador consulta ofertas publicadas y gestiona sus propias solicitudes. | Verificación documental específica para el suplidor y acceso a pedidos limitado a las partes. Por defecto, las ubicaciones exactas y costos de producción siguen privados. |
+| Servicios técnicos | Autenticación, sincronización, emisión de QR y exportación de auditoría tienen identidades técnicas con un propósito concreto. | Ingeniería limita tablas, columnas y operaciones por servicio. Las credenciales privilegiadas permanecen en el servidor. QA usa cuentas ficticias en preproducción. |
+
+### Registros que sustentan los permisos
+
+- **Cuenta y asignaciones.** Mantener el perfil editable separado de las asignaciones de rol. Cada asignación identifica cuenta, permiso o rol, alcance, otorgante, aprobación cuando aplique, vigencia y revocación. El servidor vuelve a comprobar una asignación privilegiada al ejecutar la acción, incluso con una sesión anterior a su retiro.
+- **Acreditaciones y fichas.** Guardar sujeto acreditado, tipo, emisor, evidencia privada, revisor, estado y vigencia. Una aprobación agronómica vincula el identificador del profesional con una versión inmutable de la ficha. El catálogo del suplidor y la aprobación técnica tienen responsables distintos.
+- **Concesiones QR.** Registrar tarea, creador, campos públicos autorizados, huella del token aleatorio de alta entropía, caducidad y revocación. Usar la ruta fija `/t` con el secreto en el fragmento del enlace. El navegador lo envía al servicio de validación en el cuerpo de una petición HTTPS. Desactivar el registro de ese cuerpo, retirar el fragmento de la barra tras su lectura y evitar analítica de terceros y caché en esta vista. Comprobar también los logs del alojamiento y del proxy.
+- **Aplicación de permisos.** Habilitar RLS y permisos mínimos en cada tabla expuesta. Proteger las columnas reservadas y los documentos en almacenamiento privado. PowerSync filtra las descargas por cuenta. El servidor autoriza las subidas usando la identidad vigente. Excluir tablas internas de roles, auditoría, revisiones privadas y concesiones del conjunto que replica al móvil. Separar la cola y la base local por cuenta. [Supabase · seguridad por fila](https://supabase.com/docs/guides/database/postgres/row-level-security) · [PowerSync · autorización de descarga y escritura](https://docs.powersync.com/integrations/supabase/rls-and-sync-streams)
+
+## Qué registrar y quién lo usa
+
+| Registro | Pregunta que responde | Fuente y lectores |
+|---|---|---|
+| Autenticación | ¿Cuándo se inició o recuperó una sesión o cambió un factor de autenticación? | Supabase Auth para los eventos que efectivamente exponga el entorno. Seguridad y operadores autorizados. Comprobar cobertura de errores y plazo del plan contratado. [Supabase · registros de autenticación](https://supabase.com/docs/guides/auth/audit-logs) |
+| Auditoría de negocio | ¿Quién otorgó un permiso, cambió un costo, compartió una tarea o retiró una ficha? | El servidor registra la decisión con el cambio de negocio. Acceso restringido a seguridad y auditoría. El productor puede consultar una vista filtrada de su propia actividad. |
+| Seguridad | ¿Qué acción se denegó y qué regla la rechazó? ¿Se usó acceso excepcional o se exportó evidencia? | Servicio que toma la decisión, pasarela o proveedor según el canal. Seguridad investiga. Distinguir denegación conocida, recurso no visible y error técnico. |
+| Operación y sincronización | ¿Por qué una labor continúa pendiente tras volver la señal? ¿Falló una restauración? | App, conector y backend aportan versión, operación, duración, reintentos y código de resultado. Ingeniería consulta el detalle filtrado. Soporte ve los campos necesarios para el caso. |
+
+En los logs técnicos, usar `INFO` para hitos normales, `WARN` para degradaciones recuperables y `ERROR` cuando una operación falla y requiere atención. Reservar `DEBUG` para desarrollo o para un diagnóstico temporal autorizado con el mismo filtrado de datos. Una concesión de rol exitosa siempre deja auditoría, con independencia de la severidad técnica.
+
+### Catálogo mínimo de eventos
+
+| Flujo | Eventos o datos que deben quedar | Responsable funcional |
+|---|---|---|
+| Permisos y soporte | `rol.concedido`, `rol.revocado`, `soporte.acceso_autorizado`, `soporte.consulta`, `soporte.acceso_cerrado`. Incluir alcance, caso y vencimiento cuando correspondan. | Administración de accesos y seguridad |
+| Finca y costos | `finca.lindero_actualizado`, `finca.archivada`, `costo.corregido`. Referenciar versión anterior, nueva y motivo tipificado. El detalle económico permanece en el historial privado del costo. | Responsable del producto |
+| Enlaces | `qr.emitido`, `qr.revocado` y resultado de validación. Una apertura autorizada referencia el identificador interno de la concesión. Los rechazos desconocidos se cuentan sin guardar el valor recibido. | Producto y seguridad |
+| Contenido y acreditación | `ficha.aprobada`, `ficha.retirada`, `acreditacion.resuelta`. Incluir revisor, recurso, versión y resultado. Aplicar la acreditación al incorporar el mercado. | Dirección técnica y responsable de verificación |
+| Datos y continuidad | Solicitud y ejecución de exportación o baja, acceso o exportación de auditoría, resultado de copia, restauración y depuración. Asociar caso o autorización y cantidades agregadas. | Privacidad y operaciones |
+| Trabajo sin señal | Operación pendiente, reintento y conflicto son estados operativos. La modificación aceptada por el servidor produce el evento de negocio definitivo. | Ingeniería móvil y backend |
+
+### Formato, integridad y privacidad
+
+El evento de auditoría lleva `evento_id`, hora UTC del servidor, tipo, resultado, actor o servicio, recurso e identificador, alcance de finca si aplica y motivo tipificado. Para acciones delegadas conserva al operador real y la autorización utilizada. Un identificador de solicitud permite seguir un intento entre servicios. El identificador de operación se conserva en los reintentos del mismo cambio. La hora que aporta el dispositivo se guarda aparte cuando sea necesaria.
+
+Por ejemplo, al corregir un gasto sin señal, el teléfono guarda una operación pendiente. Si hay dos intentos de envío, operaciones puede ver ambos intentos. El servidor vincula el identificador de operación a la cuenta y al contenido del cambio. Si coinciden, devuelve el resultado previo y conserva un único `costo.corregido`. Si el contenido difiere, devuelve un conflicto. Una denegación se registra en el canal de seguridad que observa la decisión, fuera de la transacción revertida.
+
+Para cambios críticos, insertar el evento de auditoría en la misma transacción que el cambio. Si falla esa inserción, revertir la operación, avisar al usuario y permitir un reintento seguro. Si se usa un colector externo, reenviar desde una cola persistente con deduplicación. Una caída de la telemetría de rendimiento no debe impedir guardar una labor local. Alertar cuando deje de llegar la señal periódica que confirma que el colector sigue activo.
+
+Registrar únicamente campos permitidos. Excluir contraseñas, códigos de un solo uso, tokens, cookies, cabeceras de autorización, URL completas de QR, teléfonos, correos, coordenadas precisas, documentos, notas y cuerpos de peticiones. Aplicar el filtrado también a informes de fallos y trazas del móvil. Revisar qué datos guardan por defecto los proveedores y restringir su acceso en origen. Limitar la longitud de los campos y sanear valores externos antes de escribirlos. [OWASP · registro seguro de eventos](https://cheatsheetseries.owasp.org/cheatsheets/Logging_Cheat_Sheet.html)
+
+### Conservación y acceso
+
+Para dimensionar el piloto se proponen 30 días de operación, 90 días de seguridad y autenticación, y 12 meses de auditoría de negocio. Son plazos de trabajo sujetos a finalidad, revisión de privacidad y capacidad del proveedor. Antes de captar datos reales, registrar el plazo aprobado, el responsable y el destino de cada copia. Aplicar borrado automático por vencimiento, documentar las excepciones por investigación y reanudar la depuración cuando se cierre el caso.
+
+Mantener la auditoría en almacenamiento restringido al servidor, con escritura por inserción y acceso de lectura independiente. Registrar lecturas sensibles y exportaciones en un destino restringido que permita revisar a los propios operadores. Reservar la depuración para una identidad técnica específica. Proteger y probar también copias y exportaciones. El cierre de cuenta debe resolver la titularidad de sus fincas y el destino de los datos y dispositivos pendientes antes de eliminar la identidad.
+
+## Alertas y atención de incidentes
+
+| Señal inicial propuesta para el piloto | Quién recibe el aviso y qué hace |
+|---|---|
+| Una concesión administrativa sin aprobación o evidencia de acceso entre productores | Seguridad recibe aviso inmediato, suspende el acceso afectado, preserva evidencia restringida y determina el alcance. |
+| Diez denegaciones de QR en cinco minutos en un mismo punto de ingreso | Seguridad revisa la tasa y el contexto antes de restringir tráfico. Usar identificadores de corta duración o métricas agregadas. Ajustar el umbral con datos del piloto. |
+| Operación pendiente más de 15 minutos **después de recuperar señal**, con la app activa | Ingeniería revisa la cola, la versión y la causa mediante el identificador de operación. Soporte comunica el estado al productor. |
+| Fallo al insertar auditoría crítica, restauración fallida o pérdida de dos señales periódicas del colector | Operaciones avisa a seguridad, identifica el intervalo afectado, comprueba la recuperación y documenta las acciones pendientes. |
+
+Quien atiende abre un caso con hora, alcance, responsable y decisiones. Al cerrarlo, conserva la evidencia autorizada, verifica que el servicio volvió a funcionar y anota la corrección preventiva. Designar titular y suplente de la guardia antes de invitar productores.
+
+## Pruebas de salida
+
+Pruebas propuestas para preproducción con datos ficticios. Registrar versión del código y de la migración, configuración de sincronización, actor, resultado esperado y observado, y evidencia sin secretos ni datos personales. Una prueba queda pendiente hasta guardar su resultado.
+
+| Prueba | Criterio de aceptación | Responsable |
+|---|---|---|
+| Dos productores, un teléfono | Al pasar de A a B, B consulta sólo sus datos en API, base local, cola y archivos. Las operaciones pendientes de A conservan su autor y requieren su sesión para subirse. | QA móvil y backend |
+| Concesión y revocación de rol | Un productor puede modificar su nombre. Sólo el flujo autorizado concede un permiso interno. Tras revocarlo, una sesión anterior recibe la denegación en la siguiente acción en línea. Se pueden reconstruir otorgante, aprobador y alcance. | Seguridad |
+| Soporte y auditor | Abrir, consultar y cerrar un caso deja evidencia bajo el operador real. Al vencer la autorización, el acceso cesa. El auditor puede revisar la evidencia y carece de permisos para modificarla. | Soporte y seguridad |
+| Un costo, dos envíos | Un reintento devuelve el resultado previo. Hay una sola corrección y un solo evento de negocio. Si falla la auditoría, el costo mantiene la versión anterior y el usuario ve que el envío quedó pendiente. | QA de datos |
+| Enlace y privacidad | Comprobar lectura válida y rechazo tras vencimiento, revocación o archivado de la finca. Buscar marcadores ficticios de token, teléfono y coordenadas en logs de app, web, proxy, proveedor y exportación. Debe haber cero apariciones en los canales aprobados. | QA web y seguridad |
+| Aprobación agronómica | Un borrador es privado. La publicación identifica versión y revisor habilitado. El retiro corta nuevas asignaciones en línea, conserva el historial y se propaga al móvil al reconectar. | Dirección técnica |
+| Alertas, purga y recuperación | Con eventos de prueba fechados, verificar aviso al responsable, depuración por plazo y restauración aislada. Antes de reabrir el entorno restaurado, reaplicar vencimientos y bajas y conciliar una muestra de cambios con sus eventos. | Operaciones y privacidad |
+
+La primera entrega que usa cada permiso debe incluir su prueba. Antes del registro público, producto y seguridad revisan los resultados, las excepciones pendientes y las condiciones que obligarían a suspender nuevas altas.
+~~~~
+
+===== FIN DEL DOCUMENTO 5 | docs/revision-de-produccion-para-claude.md =====
+
+
+===== INICIO DEL DOCUMENTO 6 | output/pdf/certic-agro-informe-de-arquitectura-y-lanzamiento.pdf | Informe PDF histórico de arquitectura y lanzamiento =====
+[Página 1 de 10]
+CERTIC  /  AGRO
+INFORME DE ARQUITECTURA     /     01 DIC 2026
+01   /   DICTAMEN
+¿Está listo CERTIC AGRO para abrir
+cuentas?
+Recomendación al 1 de diciembre de 2026. Avanzar a un prototipo privado con datos ficticios.
+Posponer el registro público hasta demostrar aislamiento entre fincas, integridad de la sincronización
+y recuperación ante fallos.
+Qué se pudo comprobar
+La carpeta revisada contiene un archivo de diseño de 10.573 bytes. Describe pantallas, tecnologías, flujos y
+ocho tablas en un bloque SQL. El árbol de carpetas es una propuesta. En la carpeta entregada no hay
+repositorio Git, aplicación ejecutable, migraciones independientes, dependencias fijadas, configuración de
+despliegue ni pruebas. No hubo un entorno de producto sobre el que medir seguridad, rendimiento o
+disponibilidad.
+Hallazgos que cambian el orden de trabajo
+ Prioridad
+Evidencia del diseño
+Decisión para el lanzamiento
+Crítica · cuentas
+Las políticas de acceso por productor
+siguen pendientes (línea 231).
+Demostrar aislamiento por cuenta en API,
+descarga al móvil y archivos antes del piloto
+con datos reales.
+Alta · enlace QR
+El código corto reside en la tarea. La
+consulta pública revisa el borrado de la
+tarea, pero omite vigencia del enlace y
+estado de la finca (172 y 219-228).
+Dar al productor control sobre qué comparte,
+por cuánto tiempo y cómo lo retira.
+Alta · campo
+La propuesta comercial menciona un
+sensor propio. El documento diseña
+captura con GPS del teléfono (líneas
+237-242).
+Acordar la exactitud necesaria y medirla en
+campo antes de comprar equipos o prometer
+precisión.
+Alta · economía
+La cosecha tiene un precio opcional. La
+fórmula cuenta cosecha por precio como
+ingreso (194-205 y 248-249).
+Distinguir producción, venta y cobro para que
+el margen sirva al productor.
+Primer hito demostrable
+Un productor registra una finca sin señal y la recupera tras reconectar. Una segunda cuenta queda aislada
+en el mismo teléfono y en un segundo equipo. El equipo conserva el informe de la prueba y puede
+repetirla.
+Guía de lectura · Producto y usuarios, pág. 2 · Stack y carpetas, pág. 3 · Cuentas y privacidad, pág. 4 · GPS y sincronización, pág. 5 ·
+Datos y economía, pág. 6 · Criterio agropecuario, pág. 7 · QA, pág. 8 · Lanzamiento, pág. 9 · Fuentes, pág. 10.
+CERTIC AGRO    /    Revisión previa al desarrollo
+01  /  10
+
+
+[Página 2 de 10]
+CERTIC  /  AGRO
+INFORME DE ARQUITECTURA     /     01 DIC 2026
+02   /   PRODUCTO Y MERCADO
+Qué recibe cada persona al crear su cuenta
+La visión abarca a productores, suplidores y compradores. La fase 1 escrita se concentra en el
+productor. Mantener ese orden permite comprobar que registrar trabajo en campo aporta valor antes
+de depender de la actividad de un mercado.
+Persona
+Primer recorrido útil
+Condición de éxito propuesta
+Productor · fase 1
+Verifica su contacto, crea una finca, dibuja o
+recorre un lote y agenda una labor. Puede
+corregir el lindero y registrar costos y cosechas
+sin señal.
+En campo vuelve a abrir su finca,
+distingue qué quedó pendiente y
+encuentra la próxima labor.
+Colaborador · fase
+1
+Abre por QR una instrucción concreta, con fecha
+y referencia del lote elegida por el productor. La
+primera versión es de lectura.
+Comprende qué hacer desde un teléfono
+sencillo. Si luego debe confirmar
+ejecución, se diseña una autorización
+específica.
+Suplidor · fase 2
+Crea perfil, zona atendida, catálogo y ofertas con
+presentación, precio o cotización, disponibilidad
+y vigencia. Solicita revisión documental.
+Un productor de la zona puede pedir
+una cotización. Se mide respuesta y
+conversión a pedido.
+Comprador · fase
+2
+Propuesta para completar la sección abierta.
+Busca por producto y zona, compara cantidad,
+calidad, unidad, fecha de cosecha y entrega, y
+solicita un pedido.
+Ambas partes ven la misma unidad,
+disponibilidad, condiciones de entrega y
+estado de la solicitud.
+Mercado y confianza
+El rol único de perfiles y el indicador verificado no distinguen a quien compra y produce, ni el alcance de una
+revisión. Para el mercado, permitir varios roles por cuenta y registrar para cada acreditación su objeto
+(persona, empresa o producto), emisor, evidencia, vigencia y revocación.
+Probar primero una zona y un cultivo. El productor decide qué oferta y qué contacto publica. Una reserva
+descuenta disponibilidad una sola vez y se libera si vence. Definir cancelación, reclamos y moderación de
+ofertas. El directorio puede empezar con solicitudes de cotización gestionadas por el equipo.
+La compraventa de fincas merece un flujo independiente. Distinguir a quien cultiva, a quien representa al
+titular y a quien acredita un derecho. Guardar comprobantes en privado y mostrar el alcance y fecha de la
+revisión. El Registro de Títulos emite la certificación oficial de estado jurídico. Servicio oficial de estado jurídico.
+Impacto y educación
+Medir horas dedicadas a organizar labores, pedidos atendidos, margen por ciclo y aprendizaje antes y
+después de la capacitación. Comparar con una línea de base. Más demanda, más producción y mayores
+ingresos son hipótesis de negocio.
+CERTIC AGRO    /    Revisión previa al desarrollo
+02  /  10
+
+
+[Página 3 de 10]
+CERTIC  /  AGRO
+INFORME DE ARQUITECTURA     /     01 DIC 2026
+03   /   ARQUITECTURA
+Qué conservar del stack y cómo organizarlo
+Conservaría TypeScript, Expo, Next.js y PostgreSQL con PostGIS. La complejidad principal estará en los
+datos compartidos entre el móvil, el servidor y los enlaces públicos. Un backend modular basta para el
+piloto.
+Componente
+Decisión y comprobación previa
+Móvil y web
+Expo + React Native para captura y GPS. Next.js para la página del QR y la administración
+con sesión. Usar una compilación nativa de desarrollo con mapa y SQLite reales. Probar
+actualización y vuelta a versión estable en equipos del piloto. Expo.
+Postgres y Auth
+Supabase Auth para identificar personas, Postgres para reglas de negocio y PostGIS para
+área de referencia de la aplicación. Almacenamiento privado para documentos.
+Mantener credenciales administrativas en procesos de servidor.
+PowerSync
+Justificado por la jornada sin señal. Usar Sync Streams para una integración nueva y
+versionar su configuración junto al esquema local y las migraciones. Aceptarlo tras la
+prueba de pérdida de señal, conflicto y cambio de cuenta. PowerSync.
+Mapas y clima
+MapLibre para visualizar. Confirmar por escrito el uso comercial, atribución, cobertura y
+descarga de la capa exacta de Esri. Validar el plan comercial de Open-Meteo antes de
+ofrecer clima. Esri offline · Atribución · Open-Meteo.
+El árbol propuesto ya separa tres responsabilidades
+mobile/ conserva las rutas en app/. Agrupar captura, agenda y costos por función en src/. Poner persistencia
+y sincronización detrás de un punto de entrada para que una pantalla no tenga que resolver reintentos.
+web/ separa la ruta pública de las rutas administrativas. supabase/ aloja migraciones, permisos, datos ficticios
+y pruebas SQL. Conservar supabase/powersync/ para la configuración versionada. Agregar
+packages/domain/ cuando móvil y web compartan unidades, validaciones o contratos.
+En la raíz, usar un espacio de trabajo y un archivo de bloqueo de dependencias. Añadir tests/e2e/ para
+recorridos completos y un flujo de integración continua que compile ambas apps y aplique las migraciones
+sobre una base vacía y otra de la versión anterior.
+Recorrido de una edición
+El móvil guarda en SQLite y encola el cambio. Un conector autenticado solicita la escritura. El servidor
+autoriza y valida la operación. PowerSync devuelve a cada dispositivo las filas permitidas. La web pública
+recibe únicamente la proyección de la tarea compartida.
+CERTIC AGRO    /    Revisión previa al desarrollo
+03  /  10
+
+
+[Página 4 de 10]
+CERTIC  /  AGRO
+INFORME DE ARQUITECTURA     /     01 DIC 2026
+04   /   SEGURIDAD Y PRIVACIDAD
+Quién puede ver, cambiar y compartir cada
+dato
+El SQL ilustra la intención de aislar al productor. La línea 231 difiere su implementación. Estos son
+riesgos de diseño identificados por lectura del archivo, con controles que el equipo puede demostrar
+en preproducción.
+Superficie
+Control propuesto y evidencia de cierre
+Alta de cuenta y perfil
+Crear el perfil una sola vez, incluso al reintentar. Verificar teléfono o correo, limitar
+intentos y reenvíos de códigos y probar recuperación y cierre de sesiones. El usuario
+edita nombre y contacto por un flujo verificado. Reservar rol, verificación y permisos al
+servidor. MFA y bitácora para administración.
+Fincas y archivos
+Aplicar privilegios mínimos y seguridad por fila (RLS) a cada operación. Autorizar altas y
+cambios por pertenencia real, también en tablas hijas y archivos privados. Negar por
+defecto. Probar con dos productores, personal de soporte, administrador y visitante.
+Supabase RLS.
+Copia en el móvil
+Aplicar los mismos límites en las descargas de PowerSync, validar las subidas en el
+backend y particionar la base local por cuenta. Proteger claves y base sensible en el
+dispositivo. Verificar que al cambiar de usuario no reaparezcan mapas, archivos ni
+trabajos pendientes de otro. Autorización de PowerSync.
+Enlace público
+Sustituir el código permanente por una concesión revocable, de sólo lectura, con token
+aleatorio de alta entropía, huella almacenada y vencimiento. Mostrar campos aprobados
+por el productor. Filtrar también finca y lote archivados. Excluir notas privadas,
+coordenadas exactas y teléfonos por defecto.
+Función y web QR
+El borrador usa SECURITY DEFINER con nombres sin esquema y sin permisos explícitos.
+Encapsular la consulta detrás de un servicio mínimo, fijar search_path y permisos si se
+conserva la función privilegiada. Limitar frecuencia y evitar caché pública, indexación y
+tokens en registros o analítica. Funciones de Supabase.
+Privacidad desde el registro
+Registrar la finalidad y el plazo de retención de teléfono, polígonos, ubicación y evidencias. Pedir permiso de
+ubicación al iniciar la captura, permitir dibujo manual y detener la captura al finalizar. Documentar el acceso
+del soporte y los procedimientos de exportación, corrección y eliminación, incluida la cola offline y la
+caducidad de respaldos.
+Antes de captar datos reales, revisar con asesoría dominicana el tratamiento aplicable, los proveedores y transferencias, el aviso
+al productor y el canal de solicitudes. Ley dominicana 172-13.
+CERTIC AGRO    /    Revisión previa al desarrollo
+04  /  10
+
+
+[Página 5 de 10]
+CERTIC  /  AGRO
+INFORME DE ARQUITECTURA     /     01 DIC 2026
+05   /   CAMPO Y SINCRONIZACIÓN
+Qué pasa cuando se va la señal
+El lindero operativo debe seguir disponible durante la jornada. La ubicación actual, la imagen satelital
+y la última edición sincronizada tienen edades y fuentes distintas. Mostrarlas por separado evita
+interpretar una imagen antigua como una medición en vivo.
+Del recorrido al área aceptada
+Permitir dibujo manual y recorrido con GPS. Guardar origen, fecha, precisión estimada y versión. Mostrar
+puntos dudosos al operador, permitir deshacer y avisar si el trazado queda abierto. Conservar el último lindero
+confirmado hasta aprobar una edición. Si no hay teselas descargadas, conservar el polígono sobre un fondo
+sencillo.
+Validar en el servidor tipo, coordenadas, anillos y ausencia de cruces. Comprobar que cada lote quede cubierto
+por su finca, incluidos los bordes válidos. Ante un cambio de finca que deje fuera un lote, solicitar corrección.
+Calcular el área definitiva sobre geography en m² y convertir a tareas al mostrarla. Turf ofrece una estimación
+inmediata. PostGIS · Equivalencia de 628,86 m² por tarea.
+Contrato de funcionamiento sin conexión propuesto
+ Situación
+Comportamiento esperado
+Primera visita
+Con señal se verifica la cuenta y se descargan datos autorizados. Sin señal, una
+sesión previamente habilitada permite consultar la última copia y registrar trabajos.
+Definir el plazo de acceso local.
+Jornada sin red
+Guardar finca, lote, agenda, costos y cosechas con ID local. Mostrar en cada
+operación «guardado en este teléfono», «pendiente», «sincronizado» o «requiere
+revisión». El QR recién creado se puede usar en la web tras confirmación del
+servidor.
+Reintento o conflicto
+Usar un identificador por operación y una transacción para cambios dependientes.
+Reintentar cortes temporales. Conservar los rechazos con explicación. Versionar
+polígonos y correcciones monetarias y pedir resolución cuando choquen dos
+ediciones.
+Revocación o salida
+Revalidar al recuperar señal y retirar del móvil los datos revocados. Antes de cerrar
+sesión con cambios pendientes, ofrecer sincronizar o explicar el descarte. Eliminar
+cachés del usuario saliente. Un dispositivo desconectado no recibe una revocación
+inmediata.
+El sensor propio requiere una decisión de campo
+Comparar teléfono y sensor propuesto con una parcela de referencia. Registrar error de superficie y
+posición, tiempo, batería, costo y repetibilidad bajo arbolado y a cielo abierto. Acordar la tolerancia con
+productores y un agrimensor antes de evaluar resultados. El mapa agrícola se presenta como una
+estimación operativa.
+CERTIC AGRO    /    Revisión previa al desarrollo
+05  /  10
+
+
+[Página 6 de 10]
+CERTIC  /  AGRO
+INFORME DE ARQUITECTURA     /     01 DIC 2026
+06   /   MODELO DE DATOS Y ECONOMÍA
+De la cosecha al dinero recibido
+El modelo inicial conecta perfiles, fincas, lotes, tareas, costos y cosechas. Para que un productor pueda
+decidir qué sembrar otra vez, debe poder reconstruir un ciclo y explicar cada importe.
+Evidencia en el SQL
+Mejora propuesta
+Finca y lote referenciados
+por separado · 162-205
+Asegurar con claves compuestas o validación transaccional que el lote pertenezca a
+la finca. En costos, exigir también coherencia con la tarea. Validar cambios
+posteriores, incluidos traslados, archivado y reintentos offline.
+GeoJSON, geom y área ·
+135-160
+Una sola entrada de geometría por edición. En el servidor derivar geometría
+validada y área en la misma transacción. Aplicar índice espacial para consultas de
+mapa e índices de las claves usadas por permisos y sincronización.
+Cultivo en finca y lote ·
+135-160
+Introducir un ciclo de cultivo con lote, especie o variedad, fechas, superficie efectiva
+y estado. Guardar el historial de rotaciones. Asociar labores, gastos y cosechas al
+ciclo para separar campañas.
+Cantidad, unidad y precio
+libre · 194-205
+Catálogo de unidades con dimensión y precisión. Una caja o un racimo solo se
+convierte a masa con peso documentado. Validar cantidades positivas. Modelar
+mermas y ajustes con motivo. Conservar decimales y moneda RD$.
+Borrado y auditoría ·
+104-110 y 231
+Clasificar qué tablas se replican, cuáles son catálogos y cuáles contienen datos
+privados. Definir revisiones y marcas de borrado con retención para equipos
+atrasados. Registrar autor, hora del servidor y motivo de las correcciones.
+Ejemplo para validar el indicador con el productor
+Un ciclo entrega 100 cajas. Se venden 60 a RD$500 y se cobran 40. Con RD$18.000 de costos registrados del
+ciclo, el tablero debe mostrar 100 cajas cosechadas, 40 por vender si no hubo merma, RD$30.000 vendidos,
+RD$20.000 cobrados y RD$10.000 pendientes de cobro.
+Si se restan todos los costos del ciclo a las ventas acumuladas, el resultado parcial es RD$12.000. La etiqueta
+debe explicitar ese criterio. Calcular el margen de las unidades vendidas exige definir cómo se reparte el costo
+entre lo vendido y la existencia. Para flujo de caja se requieren también los pagos efectivamente realizados.
+Cambio mínimo para el piloto
+Mientras falten venta, cobro y asignación de costos, mostrar cosecha física, gasto registrado y valor
+estimado con precio de referencia. Cuando falte precio, mostrar «sin valorar». Para informar resultado por
+tarea, usar el área cultivada del ciclo y mostrar el período.
+CERTIC AGRO    /    Revisión previa al desarrollo
+06  /  10
+
+
+[Página 7 de 10]
+CERTIC  /  AGRO
+INFORME DE ARQUITECTURA     /     01 DIC 2026
+07   /   CRITERIO AGRONÓMICO Y VETERINARIO
+Cómo publicar una recomendación
+responsable
+La primera versión descrita es agrícola. Elegir con el equipo de campo un cultivo y una zona para
+probar las plantillas. El historial debe permitir saber qué información vio cada productor y quién la
+aprobó.
+Nutrición y protección vegetal
+El SQL guarda producto, dosis y frecuencia como texto y «validado_por» como nombre libre (líneas 207-216).
+Para una ficha aplicable en campo, registrar cultivo y variedad, etapa, zona, sistema de riego, condiciones del
+suelo y, cuando corresponda, análisis de suelo o foliar con fecha. Una variedad, etapa o base de cálculo
+desconocida exige revisión profesional antes de personalizar la pauta.
+Estructurar cantidad, unidad, base de aplicación, vigencia, fuente y responsable identificado. Separar
+fertilización de protección vegetal. Para un fitosanitario, verificar producto, registro y etiqueta para el uso
+planteado, e incorporar equipo de protección, plazos de reingreso y carencia cuando correspondan. El
+catálogo del suplidor no concede aprobación técnica. Registro de productos comerciales.
+Paso editorial
+Evidencia que debe conservarse
+Redacción
+Autor, región, cultivo, condiciones y fuentes. Incluir lo que el productor debe comprobar
+antes de usar la ficha.
+Aprobación
+Un agrónomo identificado revisa la versión exacta. Publicar sólo versiones aprobadas con
+fecha y vigencia. Probar que un editor sin permiso de aprobación no pueda publicarlas.
+Uso y retiro
+Cada labor referencia la versión utilizada. Al retirar una ficha, impedir nuevas asignaciones,
+conservar el historial y comunicar la corrección. Un móvil desconectado muestra última
+actualización y vigencia local.
+Trazabilidad y exportación
+Encadenar ciclo y lote de origen, labores ejecutadas, insumos y lotes de insumo, responsable, cosecha,
+empaque y despacho. Una capacitación de pago puede enseñar a reunir estas evidencias. Revisar los requisitos
+del producto y país de destino y remitir al trámite oficial cuando corresponda. Agricultura · Inspección de
+embarques.
+Si se incorpora producción animal
+Definir una fase con dirección veterinaria. El registro cambia a explotación, especie, animal o grupo, eventos
+sanitarios y responsable profesional. Si se registran tratamientos, conservar identificación del producto, lote,
+prescripción cuando proceda, fecha y período de retiro aplicable antes de vender leche, carne o huevos.
+Validar el catálogo y el flujo con DIGEGA y un veterinario local. DIGEGA.
+CERTIC AGRO    /    Revisión previa al desarrollo
+07  /  10
+
+
+[Página 8 de 10]
+CERTIC  /  AGRO
+INFORME DE ARQUITECTURA     /     01 DIC 2026
+08   /   ASEGURAMIENTO DE CALIDAD
+Pruebas que deben decidir la salida
+Matriz propuesta para ejecutar al existir software. Los resultados siguen pendientes. Conservar por
+corrida la versión de la app, migración, modelo del teléfono, estado de red, datos ficticios y resultado
+esperado y observado.
+Responsable
+Escenario verificable
+Criterio de aprobación propuesto
+Seguridad y QA
+Dos productores, un administrador y un visitante
+leen y editan registros de prueba por API, móvil,
+archivos y QR. Cambiar A por B en el mismo
+teléfono.
+Cero filas o archivos privados ajenos,
+cero permisos elevados por el usuario y
+cero restos de A visibles a B.
+QA móvil
+Registrar 20 operaciones sin señal, cerrar la app,
+reconectar con cortes y repetir el envío. Incluir un
+rechazo permanente y una edición concurrente
+de lindero.
+Cada operación válida se aplica una vez.
+El rechazo y el conflicto quedan visibles y
+recuperables. La cola continúa con
+trabajos independientes.
+Datos y QA
+Mezclar finca, lote y tarea de dos propietarios.
+Probar geometría autointersectada, lote fuera y
+lote que comparte borde con la finca.
+Servidor rechaza relaciones y formas
+inválidas y acepta el caso de borde
+válido. Área y conversión coinciden con
+la referencia acordada.
+Web y producto
+Abrir QR válido, revocado y vencido, y un enlace
+a una finca archivada. Repetir después de usar el
+botón atrás o reabrir la página.
+Sólo la concesión vigente entrega los
+campos aprobados en una consulta
+nueva. Revocar impide nuevas lecturas.
+Agrónomo y datos
+Publicar, vencer y retirar una plantilla. Registrar el
+ejemplo de 100 cajas de la pág. 6, un precio
+faltante y dos ciclos en el mismo lote.
+Historial atribuible, fichas retiradas fuera
+de nuevas asignaciones y cifras
+conciliadas por ciclo, moneda y unidad.
+Producto y campo
+Observar a cinco productores por invitación en
+teléfonos del piloto, con sol, letra ampliada, GPS
+denegado y datos móviles intermitentes.
+La meta inicial es que al menos cuatro
+completan finca y labor sin ayuda. Todos
+pueden identificar si su última labor se
+sincronizó.
+Operaciones
+Restaurar una copia en un entorno aislado,
+cotejar registros y adjuntos, migrar desde la
+versión anterior y volver a una compilación
+compatible.
+Conciliación completa de la muestra,
+tiempos anotados y procedimiento
+repetible. Resolver toda pérdida o
+exposición de datos antes de abrir
+cuentas.
+Vigilar errores de acceso y QR, cierres inesperados, edad de la cola y retraso de réplica sin registrar tokens ni
+linderos. Definir quién recibe alertas, quién suspende enlaces o altas, quién recupera el servicio y cómo se avisa
+a los productores afectados.
+Automatización recomendada · Pruebas unitarias para unidades y márgenes, pgTAP o equivalente para permisos e integridad,
+Playwright para la web y Maestro o equivalente para el móvil. Probar GPS, batería y legibilidad en dispositivos físicos. Guardar los
+resultados junto a cada versión.
+CERTIC AGRO    /    Revisión previa al desarrollo
+08  /  10
+
+
+[Página 9 de 10]
+CERTIC  /  AGRO
+INFORME DE ARQUITECTURA     /     01 DIC 2026
+09   /   OPERACIÓN Y HOJA DE RUTA
+Secuencia de trabajo y decisión de apertura
+La semana prevista en el documento puede servir para explorar el recorrido
+cuenta–finca–sincronización. Estimar el lanzamiento después de medir en campo y resolver las
+dependencias de mapas, cuentas y soporte.
+Etapa
+Responsables propuestos
+Entrega que habilita el siguiente paso
+1 · Diseño
+Producto, productor referente,
+arquitectura y agrónomo
+Elegir zona y cultivo, acordar tolerancia del mapa,
+datos privados, operación offline y qué recibe el
+colaborador. Registrar responsables y criterios de
+QA.
+2 · Prototipo
+Ingeniería móvil/backend y QA
+Con cuentas ficticias, demostrar persistencia,
+permisos y sincronización entre dos teléfonos.
+Añadir lote, agenda y QR revocable.
+3 · Piloto cerrado
+Producto, agrónomo, soporte y QA
+Invitar un grupo pequeño. Probar jornadas sin señal,
+costos y cosechas, fichas validadas, recuperación de
+cuenta y restauración de datos. Registrar fallos y
+decisiones.
+4 · Registro
+público
+Responsable de lanzamiento y
+operaciones
+Aprobar la matriz de la pág. 8, aviso de privacidad,
+mesa de ayuda y límites de gasto. Abrir por cohortes.
+Suspender altas ante exposición, pérdida de datos o
+error agronómico grave.
+5 · Mercado
+Equipo comercial, producto y
+asesoría local
+Probar catálogo, pedidos y resolución de reclamos
+en una zona. Incorporar cursos por resultados de
+aprendizaje. Condicionar tierras, sensor y ganadería
+a su validación propia.
+Operación, costos y continuidad
+Separar desarrollo, preproducción y producción. Mantener inventario de secretos y rotación, revisión de
+dependencias y despliegues con aprobación. Respaldar base y archivos por separado y probar la restauración
+conjunta. Acordar con dirección cuántas horas de información y de interrupción tolera el piloto (RPO y RTO) y
+medir ambos tiempos en el simulacro.
+Incluir en el presupuesto SMS y reenvíos, dispositivos sincronizados, transferencia, teselas, almacenamiento,
+copias, soporte en campo y revisión profesional. Medir costo por finca activa con consumos reales antes de
+fijar la tarifa. El sensor añade compra, instalación, mantenimiento y reposición.
+Decisión empresarial al terminar el piloto
+Revisar activación (primera finca y primera labor), retención a cuatro semanas, labores recuperadas tras
+reconexión y costo por productor activo. Registrar denominadores, incidencias y fecha. Producto y
+operaciones firman la decisión de ampliar, repetir o detener el piloto.
+CERTIC AGRO    /    Revisión previa al desarrollo
+09  /  10
+
+
+[Página 10 de 10]
+CERTIC  /  AGRO
+INFORME DE ARQUITECTURA     /     01 DIC 2026
+10   /   TRAZABILIDAD DEL INFORME
+Fuentes y alcance de la revisión
+Se revisaron el archivo certic-agro-estructura.md y la propuesta comercial incluida en la solicitud. El
+SQL y el árbol de carpetas se revisaron como diseño. Los enlaces conducen a documentación de los
+proveedores y organismos consultados.
+Dónde verificar los hallazgos locales
+Líneas 3-30, alcance y stack. Líneas 32-100, árbol propuesto. Líneas 102-216, esquema SQL. Líneas 218-231,
+consulta pública y controles pendientes. Líneas 235-249, recorridos de campo y rentabilidad. Líneas 253-268,
+convenciones y secuencia de construcción.
+Documentación técnica
+ Fuente
+Documento consultado · enlace
+01 Supabase
+Seguridad por fila en PostgreSQL
+02 Supabase
+Permisos y contexto de ejecución de funciones
+03 PowerSync
+Autorización de descargas y escrituras con Supabase
+04 PowerSync
+Integración con Supabase y configuración de Sync Streams
+05 PostGIS
+ST_Area y unidades de superficie
+06 Esri
+Exportación de capas para uso sin conexión
+07 Esri
+Mapas base y atribución para clientes de terceros
+08 Expo
+Compatibilidad entre la aplicación instalada y las actualizaciones
+09 Open-Meteo
+Condiciones de uso de la API
+Referencias dominicanas
+ Institución
+Documento o servicio · enlace
+Superintendencia de Bancos
+Ley núm. 172-13 sobre protección de datos personales
+Registro Inmobiliario
+Certificación de estado jurídico del inmueble
+Registro Inmobiliario
+Equivalencia de la tarea dominicana, resolución DNRT-R-2023-00095
+Ministerio de Agricultura
+Registro de productos comerciales de plaguicidas agrícolas
+Ministerio de Agricultura
+Inspección y certificado fitosanitario para exportación vegetal
+Dirección General de Ganadería
+Registro de productos, alimentos y establecimientos veterinarios
+Revisión del 1 de diciembre de 2026. Los criterios de QA, los perfiles de comprador, las fases posteriores y los responsables son
+propuestas para validar con el equipo. Las pruebas del producto, la validación de campo y la revisión profesional local quedan
+pendientes de ejecución.
+CERTIC AGRO    /    Revisión previa al desarrollo
+10  /  10
+
+===== FIN DEL DOCUMENTO 6 | output/pdf/certic-agro-informe-de-arquitectura-y-lanzamiento.pdf =====

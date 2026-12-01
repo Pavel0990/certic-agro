@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>PC · Panel CERTIC del piloto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111111}a:hover{color:#1E6B3F}
+</style>
+</helmet>
+<div style="min-height: 900px; background: #EEEEEC; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #111111; display: flex; flex-wrap: wrap; gap: 20px; padding: 20px; box-sizing: border-box">
+  <aside style="flex: 1 1 220px; max-width: 260px; background: #12311F; color: #FFFFFF; border-radius: 28px; padding: 22px 16px; display: flex; flex-direction: column; gap: 22px; box-sizing: border-box">
+    <div style="display: flex; flex-direction: column; gap: 4px; padding: 0 6px">
+      <span style="font-size: 15px; font-weight: 800; letter-spacing: 0.02em">CERTIC AGRO</span>
+      <span style="font-size: 12px; font-weight: 700; color: #C9F05B; letter-spacing: 0.08em">PANEL DEL PILOTO</span>
+    </div>
+    <nav aria-label="Secciones del panel" style="display: flex; flex-direction: column; gap: 4px">
+      <a href="PCAdmin.dc.html" style="height: 46px; border-radius: 14px; background: #FFFFFF; color: #12311F; text-decoration: none; display: flex; align-items: center; padding: 0 14px; font-size: 15px; font-weight: 700">Productores</a>
+      <a href="PCAdmin.dc.html" style="height: 46px; border-radius: 14px; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; padding: 0 14px; font-size: 15px; font-weight: 600">Métricas del piloto</a>
+      <a href="PCAdmin.dc.html" style="height: 46px; border-radius: 14px; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; padding: 0 14px; font-size: 15px; font-weight: 600">Catálogo de labores</a>
+      <a href="PCAdmin.dc.html" style="height: 46px; border-radius: 14px; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; padding: 0 14px; font-size: 15px; font-weight: 600">Ajustes y pausas</a>
+    </nav>
+    <div style="margin-top: auto; background: #1B4A2E; border-radius: 18px; padding: 14px; font-size: 12px; line-height: 1.45; color: #DDEBD8">Sesión de administrador con MFA. El panel no ve teléfonos completos ni linderos.</div>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+    <header style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 14px; font-weight: 600; color: #5A5A57">Piloto Mao · semana 3 de 6</span>
+        <h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em">Productores</h1>
+      </div>
+      <button style="height: 48px; padding: 0 20px; border-radius: 999px; border: 0; background: #111111; color: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 700">+ Invitar productor (crear PIN)</button>
+    </header>
+
+    <section aria-label="Metas del piloto" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px">
+      <div style="background: #FFFFFF; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: #5A5A57">Con finca creada</span><span style="font-size: 28px; font-weight: 800">11 <span style="font-size: 15px; color: #5A5A57">/ 15</span></span><span style="font-size: 12px; font-weight: 700; color: #1E6B3F">Meta ≥ 10 ✓</span></div>
+      <div style="background: #FFFFFF; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: #5A5A57">Activos esta semana</span><span style="font-size: 28px; font-weight: 800">53%</span><span style="font-size: 12px; font-weight: 700; color: #9A4A0C">Meta ≥ 60%</span></div>
+      <div style="background: #FFFFFF; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: #5A5A57">Compartieron labor</span><span style="font-size: 28px; font-weight: 800">47%</span><span style="font-size: 12px; font-weight: 700; color: #9A4A0C">Meta ≥ 50%</span></div>
+      <div style="background: #FFFFFF; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: #5A5A57">Con al menos una venta</span><span style="font-size: 28px; font-weight: 800">6</span><span style="font-size: 12px; font-weight: 700; color: #1E6B3F">Meta ≥ 5 ✓</span></div>
+      <div style="background: #FFFFFF; border-radius: 22px; padding: 16px; display: flex; flex-direction: column; gap: 4px"><span style="font-size: 12px; font-weight: 600; color: #5A5A57">Cambios rechazados</span><span style="font-size: 28px; font-weight: 800">0.4%</span><span style="font-size: 12px; font-weight: 700; color: #1E6B3F">Meta &lt; 1% ✓</span></div>
+    </section>
+    <span style="font-size: 12px; color: #5A5A57; margin-top: -8px">Cifras de ejemplo para el diseño.</span>
+
+    <section style="background: #FFFFFF; border-radius: 28px; padding: 22px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center">
+        <h2 style="margin: 0; font-size: 20px; font-weight: 800">Invitados (15)</h2>
+        <label style="height: 44px; border-radius: 999px; background: #F6F6F4; display: flex; align-items: center; padding: 0 16px; gap: 8px; min-width: 240px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Buscar productor</span><input placeholder="Buscar por nombre" style="border: 0; outline: 0; background: transparent; font-family: inherit; font-size: 15px; flex: 1; min-width: 0"></label>
+      </div>
+      <div style="overflow-x: auto">
+        <table style="width: 100%; min-width: 720px; border-collapse: collapse; font-size: 15px">
+          <thead><tr style="text-align: left; color: #5A5A57; font-size: 13px"><th style="padding: 8px 0; font-weight: 600">Productor</th><th style="font-weight: 600">Teléfono</th><th style="font-weight: 600">Fincas</th><th style="font-weight: 600">Último envío</th><th style="font-weight: 600">Pendientes</th><th style="font-weight: 600">Estado</th><th style="font-weight: 600"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden">Acciones</span></th></tr></thead>
+          <tbody>
+            <tr style="border-top: 1px solid #EEEEEC"><td style="padding: 12px 0; font-weight: 700">Ramón A.</td><td>•••• 0142</td><td>2</td><td>hoy 6:52 a.m.</td><td>2</td><td><span style="font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: #E3EFE6; color: #1E6B3F">Activo</span></td><td><button style="height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #D6D6D2; background: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 700">Resetear PIN</button></td></tr>
+            <tr style="border-top: 1px solid #EEEEEC"><td style="padding: 12px 0; font-weight: 700">María P.</td><td>•••• 3381</td><td>1</td><td>ayer</td><td>0</td><td><span style="font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: #E3EFE6; color: #1E6B3F">Activo</span></td><td><button style="height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #D6D6D2; background: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 700">Resetear PIN</button></td></tr>
+            <tr style="border-top: 1px solid #EEEEEC"><td style="padding: 12px 0; font-weight: 700">Luis G.</td><td>•••• 7720</td><td>1</td><td>hace 9 días</td><td>14</td><td><span style="font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: #FCEBDD; color: #9A4A0C">Llamar</span></td><td><button style="height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #D6D6D2; background: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 700">WhatsApp</button></td></tr>
+            <tr style="border-top: 1px solid #EEEEEC"><td style="padding: 12px 0; font-weight: 700">Ana R.</td><td>•••• 5094</td><td>0</td><td>nunca</td><td>—</td><td><span style="font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: #EEEEEC; color: #3F3F3C">Sin empezar</span></td><td><button style="height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid #D6D6D2; background: #FFFFFF; font-family: inherit; font-size: 13px; font-weight: 700">Visitar</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-label="Pausas" style="display: flex; flex-wrap: wrap; gap: 12px">
+      <div style="flex: 1 1 260px; background: #FFFFFF; border-radius: 22px; padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 700">Compartir labores</span><span style="font-size: 13px; color: #5A5A57">Interruptor de emergencia (qr_activo)</span></span><span role="img" aria-label="Activo" style="width: 52px; height: 32px; border-radius: 999px; background: #1E6B3F; position: relative; flex-shrink: 0"><span style="position: absolute; right: 3px; top: 3px; width: 26px; height: 26px; border-radius: 999px; background: #FFFFFF"></span></span></div>
+      <div style="flex: 1 1 260px; background: #FFFFFF; border-radius: 22px; padding: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="display: flex; flex-direction: column"><span style="font-size: 15px; font-weight: 700">Versión mínima de la app</span><span style="font-size: 13px; color: #5A5A57">Obliga a actualizar sin borrar pendientes</span></span><span style="font-size: 18px; font-weight: 800">1.0.0</span></div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

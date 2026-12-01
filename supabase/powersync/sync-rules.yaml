@@ -1,0 +1,19 @@
+# CERTIC AGRO · PowerSync sync rules (v5.1 MVP)
+# Cada usuario baja SOLO lo suyo. Nunca: geom, token_hash, auditoria, perfiles ajenos.
+bucket_definitions:
+  por_productor:
+    parameters: select request.user_id() as productor_id
+    data:
+      - select id, productor_id, nombre, cultivo_id, poligono, area_declarada_tareas, area_m2, metodo_captura, precision_m, revision, created_at, updated_at, deleted_at from fincas where productor_id = bucket.productor_id
+      - select id, productor_id, finca_id, nombre, cultivo_id, poligono, area_declarada_tareas, area_m2, metodo_captura, precision_m, revision, created_at, updated_at, deleted_at from lotes where productor_id = bucket.productor_id
+      - select * from tareas where productor_id = bucket.productor_id
+      - select * from costos where productor_id = bucket.productor_id
+      - select * from cosechas where productor_id = bucket.productor_id
+      - select * from ventas where productor_id = bucket.productor_id
+      - select id, productor_id, finca_id, tarea_id, expira_at, revocado_at, created_at from enlaces_tarea where productor_id = bucket.productor_id
+  catalogos:
+    data:
+      - select * from cultivos
+      - select * from tipos_labor where activo
+      - select * from unidades
+      - select * from app_config

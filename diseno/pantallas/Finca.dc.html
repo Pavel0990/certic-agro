@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Detalle de finca</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111111}a:hover{color:#1E6B3F}
+</style>
+</helmet>
+<div style="position: relative; width: 390px; height: 844px; box-sizing: border-box; background: #EEEEEC; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #111111; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+  <div style="display: flex; align-items: center; justify-content: space-between">
+    <a href="Fincas.dc.html" aria-label="Volver" style="width: 48px; height: 48px; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <div style="display: flex; flex-direction: column; align-items: center; gap: 1px">
+      <span style="font-size: 18px; font-weight: 700">La Esperanza</span>
+      <span style="font-size: 13px; color: #5A5A57">42 tareas · Banano orgánico</span>
+    </div>
+    <button aria-label="Más opciones" style="width: 48px; height: 48px; border-radius: 999px; border: 0; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="#111111" aria-hidden="true"><circle cx="12" cy="5" r="2"></circle><circle cx="12" cy="12" r="2"></circle><circle cx="12" cy="19" r="2"></circle></svg></button>
+  </div>
+
+  <div style="background: #E2E2DE; border-radius: 999px; padding: 4px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px">
+    <button style="height: 40px; border: 0; border-radius: 999px; background: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 700; color: #111111">Resumen</button>
+    <button style="height: 40px; border: 0; border-radius: 999px; background: transparent; font-family: inherit; font-size: 14px; font-weight: 600; color: #3F3F3C">Lotes</button>
+    <button style="height: 40px; border: 0; border-radius: 999px; background: transparent; font-family: inherit; font-size: 14px; font-weight: 600; color: #3F3F3C">Finanzas</button>
+  </div>
+
+  <div style="position: relative; height: 150px; border-radius: 28px; background: #2B4527; overflow: hidden">
+    <svg width="358" height="150" viewBox="0 0 358 150" aria-hidden="true" style="position: absolute; inset: 0">
+      <path d="M0 40 L358 20 M0 100 L358 84 M120 0 L132 150 M250 0 L240 150" stroke="#3C5E36" stroke-width="3"></path>
+      <path d="M60 30 L170 22 L178 92 L70 100 Z" fill="rgba(201,240,91,.22)" stroke="#C9F05B" stroke-width="2"></path>
+      <path d="M178 22 L290 14 L300 80 L184 92 Z" fill="rgba(255,255,255,.10)" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="5 4"></path>
+      <path d="M70 100 L184 92 L190 136 L76 140 Z" fill="rgba(255,255,255,.10)" stroke="#FFFFFF" stroke-width="1.5" stroke-dasharray="5 4"></path>
+    </svg>
+    <span style="position: absolute; left: 76px; top: 50px; font-size: 12px; font-weight: 700; color: #111111; background: #C9F05B; padding: 4px 8px; border-radius: 999px">Lote 1</span>
+    <span style="position: absolute; right: 12px; bottom: 12px; font-size: 12px; font-weight: 700; color: #111111; background: #FFFFFF; padding: 6px 10px; border-radius: 999px">Editar lindero</span>
+  </div>
+
+  <div style="background: #FFFFFF; border-radius: 28px; padding: 18px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05)">
+    <div style="display: flex; justify-content: space-between; align-items: flex-start">
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 13px; font-weight: 600; color: #5A5A57">Ganancia esta temporada</span>
+        <span style="font-size: 32px; font-weight: 700; letter-spacing: -0.03em">RD$ 184,500</span>
+      </div>
+      <span style="font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px; background: #E3EFE6; color: #1E6B3F">+12% vs. anterior</span>
+    </div>
+    <div style="display: flex; align-items: flex-end; justify-content: space-between; height: 96px; padding-top: 4px">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="display: flex; align-items: flex-end; gap: 3px"><span style="width: 12px; height: 46px; border-radius: 6px; background: #111111"></span><span style="width: 12px; height: 30px; border-radius: 6px; background: #CFCFCA"></span></div><span style="font-size: 11px; font-weight: 600; color: #5A5A57">Jul</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="display: flex; align-items: flex-end; gap: 3px"><span style="width: 12px; height: 52px; border-radius: 6px; background: #111111"></span><span style="width: 12px; height: 34px; border-radius: 6px; background: #CFCFCA"></span></div><span style="font-size: 11px; font-weight: 600; color: #5A5A57">Ago</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="display: flex; align-items: flex-end; gap: 3px"><span style="width: 12px; height: 40px; border-radius: 6px; background: #111111"></span><span style="width: 12px; height: 38px; border-radius: 6px; background: #CFCFCA"></span></div><span style="font-size: 11px; font-weight: 600; color: #5A5A57">Sep</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="display: flex; align-items: flex-end; gap: 3px"><span style="width: 12px; height: 60px; border-radius: 6px; background: #111111"></span><span style="width: 12px; height: 32px; border-radius: 6px; background: #CFCFCA"></span></div><span style="font-size: 11px; font-weight: 600; color: #5A5A57">Oct</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="display: flex; align-items: flex-end; gap: 3px"><span style="width: 12px; height: 68px; border-radius: 6px; background: #111111"></span><span style="width: 12px; height: 36px; border-radius: 6px; background: #CFCFCA"></span></div><span style="font-size: 11px; font-weight: 600; color: #5A5A57">Nov</span></div>
+      <div style="display: flex; flex-direction: column; align-items: center; gap: 6px"><div style="display: flex; align-items: flex-end; gap: 3px"><span style="width: 12px; height: 74px; border-radius: 6px; background: #1E6B3F"></span><span style="width: 12px; height: 30px; border-radius: 6px; background: #CFCFCA"></span></div><span style="font-size: 11px; font-weight: 700; color: #111111">Dic</span></div>
+    </div>
+    <div style="display: flex; gap: 16px">
+      <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #5A5A57"><span style="width: 10px; height: 10px; border-radius: 3px; background: #111111"></span>Ventas</span>
+      <span style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #5A5A57"><span style="width: 10px; height: 10px; border-radius: 3px; background: #CFCFCA"></span>Costos</span>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <div style="background: #FFFFFF; border-radius: 20px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+      <span style="width: 14px; height: 14px; border-radius: 4px; background: #C9F05B; border: 2px solid #111111"></span>
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 700">Lote 1 · Williams</span><span style="font-size: 13px; color: #5A5A57">16 tareas · corte en 12 días</span></span>
+      <span style="font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 999px; background: #E3EFE6; color: #1E6B3F">Bien</span>
+    </div>
+    <div style="background: #FFFFFF; border-radius: 20px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+      <span style="width: 14px; height: 14px; border-radius: 4px; background: #FFFFFF; border: 2px dashed #6B6B66"></span>
+      <span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 15px; font-weight: 700">Lote 2 · Gran Enano</span><span style="font-size: 13px; color: #5A5A57">14 tareas · fertilizar hoy</span></span>
+      <span style="font-size: 12px; font-weight: 700; padding: 5px 9px; border-radius: 999px; background: #FCEBDD; color: #9A4A0C">Atención</span>
+    </div>
+  </div>
+
+  <div style="margin-top: auto; display: flex; gap: 8px">
+    <a href="Tarea.dc.html" style="flex: 1; height: 56px; border-radius: 999px; background: #111111; color: #FFFFFF; text-decoration: none; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center">Nueva labor</a>
+    <button style="flex: 1; height: 56px; border-radius: 999px; border: 1px solid #D6D6D2; background: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 600; color: #111111">Registrar gasto</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>CERTIC AGRO — Sistema visual</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1E6B3F}a:hover{color:#111111}
+</style>
+</helmet>
+<div style="width: 1280px; box-sizing: border-box; padding: 56px; background: #EEEEEC; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #111111; display: flex; flex-direction: column; gap: 32px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 32px">
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="font-size: 13px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #5A5A57">CERTIC AGRO · Sistema visual v1</div>
+      <h1 style="margin: 0; font-size: 64px; line-height: 1; font-weight: 700; letter-spacing: -0.03em">Cultiva con datos, cosecha con orgullo.</h1>
+    </div>
+    <p style="margin: 0; max-width: 340px; font-size: 15px; line-height: 1.5; color: #5A5A57">Base monocromática y suave, botones negros, mapas como protagonistas. El verde solo aparece cuando algo está vivo o bien. El lima marca lo seleccionado.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+    <div style="background: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05)">
+      <div style="font-size: 13px; font-weight: 600; color: #5A5A57">Tipografía</div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1">Aa 42 tareas</div>
+        <div style="font-size: 12px; color: #6B6B66">Plus Jakarta Sans · Display 40 / Bold · cifras y títulos</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <div style="font-size: 40px; font-weight: 400; letter-spacing: -0.02em; line-height: 1">mejor cosecha</div>
+        <div style="font-size: 12px; color: #6B6B66">Plus Jakarta Sans · Regular 400 · textos e instrucciones</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; border-top: 1px solid #E2E2DE; padding-top: 16px">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Título 22</span><span style="font-size: 12px; color: #6B6B66">Bold</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 17px; font-weight: 600">Subtítulo 17</span><span style="font-size: 12px; color: #6B6B66">Semibold</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 16px">Cuerpo 16 (mínimo en campo)</span><span style="font-size: 12px; color: #6B6B66">Regular</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 13px; font-weight: 600; color: #5A5A57">Etiqueta 13</span><span style="font-size: 12px; color: #6B6B66">Semibold</span></div>
+      </div>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 18px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05)">
+      <div style="font-size: 13px; font-weight: 600; color: #5A5A57">Color</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 64px; border-radius: 18px; background: #111111"></div><div style="font-size: 13px; font-weight: 600">Tinta · #111111</div><div style="font-size: 12px; color: #6B6B66">Botones, mapa activo</div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 64px; border-radius: 18px; background: #EEEEEC; border: 1px solid #E2E2DE"></div><div style="font-size: 13px; font-weight: 600">Fondo · #EEEEEC</div><div style="font-size: 12px; color: #6B6B66">Base de pantalla</div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 64px; border-radius: 18px; background: #1E6B3F"></div><div style="font-size: 13px; font-weight: 600">Verde · #1E6B3F</div><div style="font-size: 12px; color: #6B6B66">Salud, verificado, OK</div></div>
+        <div style="display: flex; flex-direction: column; gap: 6px"><div style="height: 64px; border-radius: 18px; background: #C9F05B"></div><div style="font-size: 13px; font-weight: 600">Lima · #C9F05B</div><div style="font-size: 12px; color: #6B6B66">Seleccionado, en el mapa</div></div>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <span style="font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: #E3EFE6; color: #1E6B3F">Saludable</span>
+        <span style="font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: #FCEBDD; color: #9A4A0C">Atención</span>
+        <span style="font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: #FBE3E1; color: #A8261B">Urgente</span>
+        <span style="font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px; background: #EEEEEC; color: #3F3F3C">Pendiente</span>
+      </div>
+    </div>
+
+    <div style="background: #FFFFFF; border-radius: 28px; padding: 28px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05)">
+      <div style="font-size: 13px; font-weight: 600; color: #5A5A57">Componentes</div>
+      <button style="height: 56px; border: 0; border-radius: 999px; background: #111111; color: #FFFFFF; font-family: inherit; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px">Revisar finca ahora
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"></path></svg></button>
+      <button style="height: 56px; border: 1px solid #E2E2DE; border-radius: 999px; background: #FFFFFF; color: #111111; font-family: inherit; font-size: 16px; font-weight: 600">Compartir por WhatsApp</button>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+        <div style="background: #F6F6F4; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 13px; font-weight: 600; color: #5A5A57">Humedad</div>
+          <div style="font-size: 28px; font-weight: 700; letter-spacing: -0.02em">68<span style="font-size: 14px">%</span></div>
+        </div>
+        <div style="background: #111111; color: #FFFFFF; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 13px; font-weight: 600; color: #BDBDB8">Área</div>
+          <div style="font-size: 28px; font-weight: 700; letter-spacing: -0.02em">42<span style="font-size: 14px"> tareas</span></div>
+        </div>
+      </div>
+      <div style="align-self: center; background: #111111; border-radius: 999px; padding: 6px; display: flex; gap: 4px">
+        <span style="width: 48px; height: 48px; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"></path></svg></span>
+        <span style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2z"></path><path d="M9 4v14M15 6v14"></path></svg></span>
+        <span style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg></span>
+        <span style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6h15l-2 9H8z"></path><path d="M6 6 5 3H2"></path><circle cx="9" cy="20" r="1.5"></circle><circle cx="18" cy="20" r="1.5"></circle></svg></span>
+        <span style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"></path></svg></span>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 20px">
+    <div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 15px; font-weight: 700">01 · Legible al sol</div><div style="font-size: 14px; line-height: 1.45; color: #5A5A57">Texto mínimo 16 px, contraste AA. El gris claro de la referencia se oscureció.</div></div>
+    <div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 15px; font-weight: 700">02 · Dedo grande</div><div style="font-size: 14px; line-height: 1.45; color: #5A5A57">Botones de 56 px y acciones al alcance del pulgar, abajo.</div></div>
+    <div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 15px; font-weight: 700">03 · Datos que se entienden</div><div style="font-size: 14px; line-height: 1.45; color: #5A5A57">Nada de «Smart Score 0.25»: tareas, RD$ y días para cosecha.</div></div>
+    <div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 15px; font-weight: 700">04 · El mapa manda</div><div style="font-size: 14px; line-height: 1.45; color: #5A5A57">La finca es el centro: negro = tu finca, lima = lo que tocas.</div></div>
+    <div style="display: flex; flex-direction: column; gap: 6px"><div style="font-size: 15px; font-weight: 700">05 · Sin señal, sin drama</div><div style="font-size: 14px; line-height: 1.45; color: #5A5A57">Estado de sincronización visible siempre, en lenguaje simple.</div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

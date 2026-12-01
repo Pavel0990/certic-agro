@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Crear finca</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111111}a:hover{color:#1E6B3F}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #EEEEEC; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #111111; padding: 20px 16px; display: flex; flex-direction: column; gap: 14px">
+  <div style="display: flex; align-items: center; gap: 12px">
+    <a href="Inicio.dc.html" aria-label="Volver" style="width: 48px; height: 48px; border-radius: 999px; background: #FFFFFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#111111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></a>
+    <span style="font-size: 20px; font-weight: 800; letter-spacing: -0.02em">Crear mi finca</span>
+  </div>
+
+  <label style="background: #FFFFFF; border-radius: 22px; padding: 12px 18px; display: flex; flex-direction: column; gap: 2px">
+    <span style="font-size: 13px; font-weight: 600; color: #5A5A57">Nombre de la finca</span>
+    <input value="La Esperanza" style="border: 0; outline: 0; font-family: inherit; font-size: 18px; font-weight: 700; color: #111111; background: transparent; padding: 0">
+  </label>
+
+  <div style="background: #FFFFFF; border-radius: 22px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 13px; font-weight: 600; color: #5A5A57">Cultivo principal</span>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <button style="height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #111111; color: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 600">Banano</button>
+      <button style="height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #F6F6F4; color: #111111; font-family: inherit; font-size: 14px; font-weight: 600">Plátano</button>
+      <button style="height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #F6F6F4; color: #111111; font-family: inherit; font-size: 14px; font-weight: 600">Arroz</button>
+      <button style="height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #F6F6F4; color: #111111; font-family: inherit; font-size: 14px; font-weight: 600">Otro</button>
+    </div>
+  </div>
+
+  <div style="background: #111111; color: #FFFFFF; border-radius: 22px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px">
+    <span style="font-size: 13px; font-weight: 600; color: #BDBDB8">¿Cuántas tareas tiene?</span>
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <button aria-label="Menos" style="width: 52px; height: 52px; border-radius: 999px; border: 0; background: #2A2A28; color: #FFFFFF; font-family: inherit; font-size: 26px">−</button>
+      <span style="display: flex; flex-direction: column; align-items: center"><span style="font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1">42</span><span style="font-size: 13px; color: #BDBDB8">tareas · ≈ 26,412 m²</span></span>
+      <button aria-label="Más" style="width: 52px; height: 52px; border-radius: 999px; border: 0; background: #C9F05B; color: #111111; font-family: inherit; font-size: 26px">+</button>
+    </div>
+  </div>
+
+  <div style="background: #FFFFFF; border-radius: 22px; padding: 14px 18px; display: flex; flex-direction: column; gap: 10px">
+    <span style="font-size: 13px; font-weight: 600; color: #5A5A57">Lotes (opcional)</span>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <span style="height: 36px; padding: 0 12px; border-radius: 999px; background: #E3EFE6; color: #174F2F; font-size: 14px; font-weight: 600; display: flex; align-items: center">Lote Norte</span>
+      <span style="height: 36px; padding: 0 12px; border-radius: 999px; background: #E3EFE6; color: #174F2F; font-size: 14px; font-weight: 600; display: flex; align-items: center">Lote Sur</span>
+      <button style="height: 36px; padding: 0 12px; border-radius: 999px; border: 1px dashed #6B6B66; background: transparent; font-family: inherit; font-size: 14px; font-weight: 600; color: #111111">+ Agregar lote</button>
+    </div>
+  </div>
+
+  <div style="display: flex; align-items: center; gap: 12px; border: 1px dashed #BDBDB8; border-radius: 22px; padding: 12px 16px">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6B6B66" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 4-6 2v14l6-2 6 2 6-2V4l-6 2z"></path><path d="M9 4v14M15 6v14"></path></svg>
+    <span style="font-size: 14px; line-height: 1.35; color: #5A5A57"><strong style="color: #111111">Dibujar en el mapa:</strong> próximamente. Por ahora, con las tareas basta.</span>
+  </div>
+
+  <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px; align-items: center">
+    <a href="Agenda.dc.html" style="width: 100%; height: 58px; border-radius: 999px; background: #111111; color: #FFFFFF; text-decoration: none; font-size: 17px; font-weight: 600; display: flex; align-items: center; justify-content: center">Guardar finca</a>
+    <span style="font-size: 13px; color: #5A5A57">Funciona sin señal · se envía cuando conectes</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
