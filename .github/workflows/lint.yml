@@ -1,0 +1,55 @@
+name: Tipos y estilo
+
+# TypeScript, ESLint y Prettier sobre mobile/.
+# Mientras mobile/ no exista, el trabajo pasa sin hacer nada.
+
+on:
+  push:
+    branches: [main, Pav]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  lint:
+    name: TypeScript, ESLint y Prettier
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ¿Ya existe la app?
+        id: app
+        run: |
+          if [ -f mobile/package.json ]; then
+            echo "existe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "existe=false" >> "$GITHUB_OUTPUT"
+            echo "Todavía no hay mobile/package.json. Nada que revisar."
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.app.outputs.existe == 'true'
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - name: Instalar dependencias
+        if: steps.app.outputs.existe == 'true'
+        working-directory: mobile
+        run: npm ci
+
+      - name: Revisar los tipos
+        if: steps.app.outputs.existe == 'true'
+        working-directory: mobile
+        run: npx tsc --noEmit
+
+      - name: ESLint
+        if: steps.app.outputs.existe == 'true'
+        working-directory: mobile
+        run: npx eslint .
+
+      - name: Prettier
+        if: steps.app.outputs.existe == 'true'
+        working-directory: mobile
+        run: npx prettier --check .
