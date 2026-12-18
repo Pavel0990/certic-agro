@@ -5,16 +5,18 @@ import { listarFincas } from '../lib/fincas'
 import { mensajeError } from '../lib/errores'
 import type { Finca } from '../lib/types'
 import { Fincas } from './Fincas'
+import { Lotes } from './Lotes'
 import { Agenda } from './Agenda'
 import { Costos } from './Costos'
 import { Cosechas } from './Cosechas'
 import { Ventas } from './Ventas'
 import { Resumen } from './Resumen'
 
-type Tab = 'fincas' | 'agenda' | 'costos' | 'cosechas' | 'ventas' | 'resumen'
+type Tab = 'fincas' | 'lotes' | 'agenda' | 'costos' | 'cosechas' | 'ventas' | 'resumen'
 
 const TABS: { id: Tab; etiqueta: string }[] = [
   { id: 'fincas', etiqueta: 'Fincas' },
+  { id: 'lotes', etiqueta: 'Lotes' },
   { id: 'agenda', etiqueta: 'Agenda' },
   { id: 'costos', etiqueta: 'Costos' },
   { id: 'cosechas', etiqueta: 'Cosechas' },
@@ -99,6 +101,8 @@ export function Inicio({ session }: { session: Session }) {
           <section className="panel">
             <p className="nota">Primero crea una finca en la pestaña «Fincas».</p>
           </section>
+        ) : tab === 'lotes' ? (
+          <Lotes fincaId={fincaSel} />
         ) : tab === 'agenda' ? (
           <Agenda fincaId={fincaSel} />
         ) : tab === 'costos' ? (

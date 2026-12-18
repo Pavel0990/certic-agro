@@ -39,6 +39,17 @@ export function validarFinca(input: { nombre: string; areaTareas: number }): Res
   return resultado(e)
 }
 
+export function validarLote(input: { nombre: string; areaTareas: number | null }): Resultado {
+  const e: string[] = []
+  const nombre = (input.nombre ?? '').trim()
+  if (nombre.length === 0) e.push('El nombre del lote es obligatorio')
+  if (nombre.length > 120) e.push('El nombre es demasiado largo (máx. 120)')
+  // En el lote el área es OPCIONAL (a diferencia de la finca); si se da, debe ser > 0.
+  if (input.areaTareas !== null && (!Number.isFinite(input.areaTareas) || input.areaTareas <= 0))
+    e.push('El área del lote, si se indica, debe ser mayor que 0')
+  return resultado(e)
+}
+
 export function validarTarea(input: {
   tipoLaborId: string
   titulo: string

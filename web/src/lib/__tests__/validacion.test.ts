@@ -4,6 +4,7 @@ import {
   validarCosecha,
   validarCosto,
   validarFinca,
+  validarLote,
   validarTarea,
   validarVenta,
 } from '../validacion'
@@ -34,6 +35,18 @@ describe('validarFinca', () => {
     expect(validarFinca({ nombre: 'X', areaTareas: 0 }).ok).toBe(false)
     expect(validarFinca({ nombre: 'X', areaTareas: -3 }).ok).toBe(false)
     expect(validarFinca({ nombre: 'X', areaTareas: Number.NaN }).ok).toBe(false)
+  })
+})
+
+describe('validarLote', () => {
+  it('acepta lote con área o sin área (opcional)', () => {
+    expect(validarLote({ nombre: 'Lote norte', areaTareas: 10 }).ok).toBe(true)
+    expect(validarLote({ nombre: 'Lote sur', areaTareas: null }).ok).toBe(true)
+  })
+  it('exige nombre y, si hay área, que sea > 0', () => {
+    expect(validarLote({ nombre: '', areaTareas: null }).ok).toBe(false)
+    expect(validarLote({ nombre: 'X', areaTareas: 0 }).ok).toBe(false)
+    expect(validarLote({ nombre: 'X', areaTareas: -2 }).ok).toBe(false)
   })
 })
 
