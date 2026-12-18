@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { crearCosto, listarCostos, totalCostos, type Costo } from '../lib/costos'
+import { listarLotes, nombreDeLote, type Lote } from '../lib/lotes'
 import { CATEGORIAS_COSTO } from '../lib/validacion'
 import { mensajeError } from '../lib/errores'
 
@@ -17,10 +18,12 @@ function hoyISO() {
 
 export function Costos({ fincaId }: { fincaId: string }) {
   const [costos, setCostos] = useState<Costo[]>([])
+  const [lotes, setLotes] = useState<Lote[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const [categoria, setCategoria] = useState<string>('insumo')
+  const [loteId, setLoteId] = useState('')
   const [monto, setMonto] = useState('')
   const [fecha, setFecha] = useState(hoyISO())
   const [descripcion, setDescripcion] = useState('')
@@ -30,7 +33,9 @@ export function Costos({ fincaId }: { fincaId: string }) {
     setError(null)
     setCargando(true)
     try {
-      setCostos(await listarCostos(fincaId))
+      const [cs, ls] = await Promise.all([listarCostos(fincaId), listarLotes(fincaId)])
+      setCostos(cs)
+      setLotes(ls)
     } catch (err) {
       setError(mensajeError(err))
     } finally {
@@ -48,7 +53,14 @@ export function Costos({ fincaId }: { fincaId: string }) {
     setError(null)
     setGuardando(true)
     try {
-      await crearCosto({ fincaId, categoria, monto: Number(monto), fecha, descripcion })
+      await crearCosto({
+        fincaId,
+        loteId: loteId || null,
+        categoria,
+        monto: Number(monto),
+        fecha,
+        descripcion,
+      })
       setMonto('')
       setDescripcion('')
       await cargar()
@@ -72,6 +84,17 @@ export function Costos({ fincaId }: { fincaId: string }) {
               {CATEGORIAS_COSTO.map((c) => (
                 <option key={c} value={c}>
                   {ETIQUETA[c]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Lote (opcional)
+            <select value={loteId} onChange={(e) => setLoteId(e.target.value)}>
+              <option value="">Sin lote</option>
+              {lotes.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.nombre}
                 </option>
               ))}
             </select>
@@ -118,6 +141,7 @@ export function Costos({ fincaId }: { fincaId: string }) {
               <tr>
                 <th>Fecha</th>
                 <th>Categoría</th>
+                <th>Lote</th>
                 <th>Descripción</th>
                 <th>Monto</th>
               </tr>
@@ -127,6 +151,7 @@ export function Costos({ fincaId }: { fincaId: string }) {
                 <tr key={c.id}>
                   <td>{c.fecha}</td>
                   <td>{ETIQUETA[c.categoria] ?? c.categoria}</td>
+                  <td>{nombreDeLote(lotes, c.lote_id)}</td>
                   <td>{c.descripcion ?? '—'}</td>
                   <td>RD$ {Number(c.monto).toLocaleString('es-DO')}</td>
                 </tr>

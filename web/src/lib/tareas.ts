@@ -54,6 +54,7 @@ export async function listarTareas(fincaId: string): Promise<Tarea[]> {
 
 export async function crearTarea(params: {
   fincaId: string
+  loteId?: string | null
   tipoLaborId: string
   titulo: string
   fechaProgramada: string
@@ -67,6 +68,7 @@ export async function crearTarea(params: {
     id: crypto.randomUUID(),
     productor_id: await uidActual(),
     finca_id: params.fincaId,
+    lote_id: params.loteId || null,
     tipo_labor_id: params.tipoLaborId,
     titulo: params.titulo.trim(),
     descripcion: params.descripcion?.trim() || null,

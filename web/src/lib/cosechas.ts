@@ -36,6 +36,7 @@ export async function listarCosechas(fincaId: string): Promise<Cosecha[]> {
 
 export async function crearCosecha(params: {
   fincaId: string
+  loteId?: string | null
   cantidad: number
   unidadId: string
   fecha: string
@@ -48,6 +49,7 @@ export async function crearCosecha(params: {
     id: crypto.randomUUID(),
     productor_id: await uidActual(),
     finca_id: params.fincaId,
+    lote_id: params.loteId || null,
     cantidad: params.cantidad,
     unidad_id: params.unidadId,
     fecha: params.fecha,

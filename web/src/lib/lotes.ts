@@ -60,6 +60,12 @@ export async function crearLoteDeclarado(params: {
   if (error) throw error
 }
 
+/** Nombre del lote por id (para mostrar en tablas); '—' si no tiene lote. */
+export function nombreDeLote(lotes: Lote[], id: string | null): string {
+  if (!id) return '—'
+  return lotes.find((l) => l.id === id)?.nombre ?? '—'
+}
+
 export async function archivarLote(id: string, revisionActual: number): Promise<void> {
   const { error } = await supabase
     .from('lotes')

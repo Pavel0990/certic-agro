@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { crearCosecha, listarCosechas, type Cosecha } from '../lib/cosechas'
 import { listarUnidades, type Unidad } from '../lib/catalogos'
+import { listarLotes, nombreDeLote, type Lote } from '../lib/lotes'
 import { mensajeError } from '../lib/errores'
 
 function hoyISO() {
@@ -10,11 +11,13 @@ function hoyISO() {
 export function Cosechas({ fincaId }: { fincaId: string }) {
   const [unidades, setUnidades] = useState<Unidad[]>([])
   const [cosechas, setCosechas] = useState<Cosecha[]>([])
+  const [lotes, setLotes] = useState<Lote[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const [cantidad, setCantidad] = useState('')
   const [unidadId, setUnidadId] = useState('')
+  const [loteId, setLoteId] = useState('')
   const [fecha, setFecha] = useState(hoyISO())
   const [cinta, setCinta] = useState('')
   const [guardando, setGuardando] = useState(false)
@@ -23,9 +26,14 @@ export function Cosechas({ fincaId }: { fincaId: string }) {
     setError(null)
     setCargando(true)
     try {
-      const [u, cs] = await Promise.all([listarUnidades(), listarCosechas(fincaId)])
+      const [u, cs, ls] = await Promise.all([
+        listarUnidades(),
+        listarCosechas(fincaId),
+        listarLotes(fincaId),
+      ])
       setUnidades(u)
       setCosechas(cs)
+      setLotes(ls)
     } catch (err) {
       setError(mensajeError(err))
     } finally {
@@ -47,7 +55,14 @@ export function Cosechas({ fincaId }: { fincaId: string }) {
     setError(null)
     setGuardando(true)
     try {
-      await crearCosecha({ fincaId, cantidad: Number(cantidad), unidadId, fecha, cinta })
+      await crearCosecha({
+        fincaId,
+        loteId: loteId || null,
+        cantidad: Number(cantidad),
+        unidadId,
+        fecha,
+        cinta,
+      })
       setCantidad('')
       setCinta('')
       await cargar()
@@ -86,6 +101,17 @@ export function Cosechas({ fincaId }: { fincaId: string }) {
             </select>
           </label>
           <label>
+            Lote (opcional)
+            <select value={loteId} onChange={(e) => setLoteId(e.target.value)}>
+              <option value="">Sin lote</option>
+              {lotes.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
             Fecha
             <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
           </label>
@@ -112,6 +138,7 @@ export function Cosechas({ fincaId }: { fincaId: string }) {
             <thead>
               <tr>
                 <th>Fecha</th>
+                <th>Lote</th>
                 <th>Cantidad</th>
                 <th>Unidad</th>
                 <th>Cinta</th>
@@ -121,6 +148,7 @@ export function Cosechas({ fincaId }: { fincaId: string }) {
               {cosechas.map((c) => (
                 <tr key={c.id}>
                   <td>{c.fecha}</td>
+                  <td>{nombreDeLote(lotes, c.lote_id)}</td>
                   <td>{c.cantidad}</td>
                   <td>{nombreUnidad(c.unidad_id)}</td>
                   <td>{c.cinta ?? '—'}</td>

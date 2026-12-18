@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { listarTiposLabor, type TipoLabor } from '../lib/catalogos'
 import { completarTarea, crearTarea, listarTareas, type Tarea } from '../lib/tareas'
+import { listarLotes, nombreDeLote, type Lote } from '../lib/lotes'
 import { mensajeError } from '../lib/errores'
 
 function hoyISO() {
@@ -10,10 +11,12 @@ function hoyISO() {
 export function Agenda({ fincaId }: { fincaId: string }) {
   const [tipos, setTipos] = useState<TipoLabor[]>([])
   const [tareas, setTareas] = useState<Tarea[]>([])
+  const [lotes, setLotes] = useState<Lote[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   const [tipoLaborId, setTipoLaborId] = useState('')
+  const [loteId, setLoteId] = useState('')
   const [titulo, setTitulo] = useState('')
   const [fecha, setFecha] = useState(hoyISO())
   const [recurrente, setRecurrente] = useState(false)
@@ -24,9 +27,14 @@ export function Agenda({ fincaId }: { fincaId: string }) {
     setError(null)
     setCargando(true)
     try {
-      const [t, ts] = await Promise.all([listarTiposLabor(), listarTareas(fincaId)])
+      const [t, ts, ls] = await Promise.all([
+        listarTiposLabor(),
+        listarTareas(fincaId),
+        listarLotes(fincaId),
+      ])
       setTipos(t)
       setTareas(ts)
+      setLotes(ls)
     } catch (err) {
       setError(mensajeError(err))
     } finally {
@@ -46,6 +54,7 @@ export function Agenda({ fincaId }: { fincaId: string }) {
     try {
       await crearTarea({
         fincaId,
+        loteId: loteId || null,
         tipoLaborId,
         titulo,
         fechaProgramada: fecha,
@@ -82,6 +91,17 @@ export function Agenda({ fincaId }: { fincaId: string }) {
               {tipos.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Lote (opcional)
+            <select value={loteId} onChange={(e) => setLoteId(e.target.value)}>
+              <option value="">Sin lote</option>
+              {lotes.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.nombre}
                 </option>
               ))}
             </select>
@@ -137,6 +157,7 @@ export function Agenda({ fincaId }: { fincaId: string }) {
               <tr>
                 <th>Fecha</th>
                 <th>Labor</th>
+                <th>Lote</th>
                 <th>Título</th>
                 <th>Estado</th>
                 <th></th>
@@ -147,6 +168,7 @@ export function Agenda({ fincaId }: { fincaId: string }) {
                 <tr key={t.id}>
                   <td>{t.fecha_programada}</td>
                   <td>{t.tipos_labor?.nombre ?? '—'}</td>
+                  <td>{nombreDeLote(lotes, t.lote_id)}</td>
                   <td>
                     {t.titulo}
                     {t.recurrencia_dias ? ` 🔁${t.recurrencia_dias}d` : ''}
