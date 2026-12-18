@@ -15,6 +15,19 @@ export interface Cosecha {
 
 const COLS = 'id, finca_id, lote_id, fecha, cantidad, unidad_id, cinta, revision, created_at'
 
+/**
+ * Etiqueta legible de una cosecha para selectores y trazabilidad.
+ * Ej.: "2026-01-15 · 120 cajas (Azul)". Función pura (testeable).
+ */
+export function etiquetaCosecha(
+  c: Pick<Cosecha, 'fecha' | 'cantidad' | 'unidad_id' | 'cinta'>,
+  unidadNombre?: string,
+): string {
+  const unidad = unidadNombre ?? c.unidad_id
+  const base = `${c.fecha} · ${c.cantidad} ${unidad}`
+  return c.cinta ? `${base} (${c.cinta})` : base
+}
+
 async function uidActual(): Promise<string> {
   const { data, error } = await supabase.auth.getUser()
   if (error) throw error

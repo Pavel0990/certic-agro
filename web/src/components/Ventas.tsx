@@ -2,11 +2,13 @@ import { useEffect, useState, type FormEvent } from 'react'
 import {
   crearVenta,
   listarVentas,
+  origenVenta,
   porCobrar,
   totalPorCobrar,
   totalVendido,
   type Venta,
 } from '../lib/ventas'
+import { etiquetaCosecha, listarCosechas, type Cosecha } from '../lib/cosechas'
 import { listarUnidades, type Unidad } from '../lib/catalogos'
 import { mensajeError } from '../lib/errores'
 
@@ -21,6 +23,7 @@ function rd(n: number) {
 export function Ventas({ fincaId }: { fincaId: string }) {
   const [unidades, setUnidades] = useState<Unidad[]>([])
   const [ventas, setVentas] = useState<Venta[]>([])
+  const [cosechas, setCosechas] = useState<Cosecha[]>([])
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -30,15 +33,21 @@ export function Ventas({ fincaId }: { fincaId: string }) {
   const [precio, setPrecio] = useState('')
   const [fecha, setFecha] = useState(hoyISO())
   const [cobrado, setCobrado] = useState('0')
+  const [cosechaId, setCosechaId] = useState('')
   const [guardando, setGuardando] = useState(false)
 
   async function cargar() {
     setError(null)
     setCargando(true)
     try {
-      const [u, vs] = await Promise.all([listarUnidades(), listarVentas(fincaId)])
+      const [u, vs, cs] = await Promise.all([
+        listarUnidades(),
+        listarVentas(fincaId),
+        listarCosechas(fincaId),
+      ])
       setUnidades(u)
       setVentas(vs)
+      setCosechas(cs)
     } catch (err) {
       setError(mensajeError(err))
     } finally {
@@ -70,11 +79,13 @@ export function Ventas({ fincaId }: { fincaId: string }) {
         fecha,
         montoCobrado,
         fechaUltimoCobro: montoCobrado > 0 ? hoyISO() : null,
+        cosechaId: cosechaId || null,
       })
       setComprador('')
       setCantidad('')
       setPrecio('')
       setCobrado('0')
+      setCosechaId('')
       await cargar()
     } catch (err) {
       setError(mensajeError(err))
@@ -141,12 +152,33 @@ export function Ventas({ fincaId }: { fincaId: string }) {
             Fecha
             <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
           </label>
+          <label>
+            Cosecha de origen (opcional)
+            <select
+              value={cosechaId}
+              onChange={(e) => {
+                const id = e.target.value
+                setCosechaId(id)
+                // Sugerir la unidad de la cosecha (las unidades no se mezclan).
+                const c = cosechas.find((x) => x.id === id)
+                if (c) setUnidadId(c.unidad_id)
+              }}
+            >
+              <option value="">Sin enlazar</option>
+              {cosechas.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {etiquetaCosecha(c, nombreUnidad(c.unidad_id))}
+                </option>
+              ))}
+            </select>
+          </label>
           <button type="submit" className="primary" disabled={guardando}>
             {guardando ? 'Guardando…' : 'Registrar'}
           </button>
         </form>
         <p className="nota">
           El total se calcula en el servidor (cantidad × precio). El cobro no puede superarlo.
+          Enlazar la cosecha deja la trazabilidad de lo vendido.
         </p>
       </section>
 
@@ -166,6 +198,7 @@ export function Ventas({ fincaId }: { fincaId: string }) {
                 <th>Fecha</th>
                 <th>Comprador</th>
                 <th>Cant.</th>
+                <th>Origen (cosecha)</th>
                 <th>Total</th>
                 <th>Cobrado</th>
                 <th>Por cobrar</th>
@@ -179,6 +212,7 @@ export function Ventas({ fincaId }: { fincaId: string }) {
                   <td>
                     {v.cantidad} {nombreUnidad(v.unidad_id)}
                   </td>
+                  <td>{origenVenta(v)}</td>
                   <td>{rd(v.total)}</td>
                   <td>{rd(v.monto_cobrado)}</td>
                   <td>{rd(porCobrar(v))}</td>

@@ -1,5 +1,14 @@
 import { supabase } from './supabase'
+import { etiquetaCosecha } from './cosechas'
 import { validarVenta } from './validacion'
+
+/** Datos mínimos de la cosecha enlazada, embebidos desde PostgREST. */
+export interface CosechaEnlazada {
+  fecha: string
+  cantidad: number
+  unidad_id: string
+  cinta: string | null
+}
 
 export interface Venta {
   id: string
@@ -15,10 +24,12 @@ export interface Venta {
   fecha_ultimo_cobro: string | null
   revision: number
   created_at: string
+  // Cosecha de origen (trazabilidad), embebida vía FK (cosecha_id, finca_id).
+  cosechas?: CosechaEnlazada | null
 }
 
 const COLS =
-  'id, finca_id, cosecha_id, comprador, cantidad, unidad_id, precio_unitario, total, fecha, monto_cobrado, fecha_ultimo_cobro, revision, created_at'
+  'id, finca_id, cosecha_id, comprador, cantidad, unidad_id, precio_unitario, total, fecha, monto_cobrado, fecha_ultimo_cobro, revision, created_at, cosechas(fecha, cantidad, unidad_id, cinta)'
 
 async function uidActual(): Promise<string> {
   const { data, error } = await supabase.auth.getUser()
@@ -36,7 +47,7 @@ export async function listarVentas(fincaId: string): Promise<Venta[]> {
     .is('deleted_at', null)
     .order('fecha', { ascending: false })
   if (error) throw error
-  return (data ?? []) as Venta[]
+  return (data ?? []) as unknown as Venta[]
 }
 
 export async function crearVenta(params: {
@@ -48,6 +59,7 @@ export async function crearVenta(params: {
   fecha: string
   montoCobrado: number
   fechaUltimoCobro: string | null
+  cosechaId?: string | null
 }): Promise<void> {
   const v = validarVenta(params)
   if (!v.ok) throw new Error(v.errores.join('. '))
@@ -56,6 +68,8 @@ export async function crearVenta(params: {
     id: crypto.randomUUID(),
     productor_id: await uidActual(),
     finca_id: params.fincaId,
+    // Cosecha de origen (opcional). El servidor exige que sea de ESTA finca.
+    cosecha_id: params.cosechaId || null,
     comprador: params.comprador.trim(),
     cantidad: params.cantidad,
     unidad_id: params.unidadId,
@@ -67,6 +81,11 @@ export async function crearVenta(params: {
   }
   const { error } = await supabase.from('ventas').insert(payload)
   if (error) throw error
+}
+
+/** Texto de trazabilidad de la cosecha enlazada a una venta, o '—' si no hay. */
+export function origenVenta(v: Pick<Venta, 'cosechas'>): string {
+  return v.cosechas ? etiquetaCosecha(v.cosechas) : '—'
 }
 
 /** Lo que falta por cobrar de una venta (total - cobrado). */
