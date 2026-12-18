@@ -50,13 +50,19 @@ src/
     catalogos.ts    Datos: cultivos, tipos_labor, unidades (solo lectura)
     tareas.ts       Datos: agenda (crear, listar, completar con recurrencia)
     costos.ts       Datos: gastos (crear, listar, total)
+    cosechas.ts     Datos: cosechas (crear, listar)
+    ventas.ts       Datos: ventas + cobro parcial (por cobrar, totales)
+    resumen.ts      Agregado puro para el resumen de la finca
     __tests__/      Pruebas Vitest
   components/
     Login.tsx       Acceso de desarrollo (email + contraseña)
-    Inicio.tsx      Shell: pestañas Fincas / Agenda / Costos + selector de finca
+    Inicio.tsx      Shell: pestañas + selector de finca
     Fincas.tsx      Crear / listar / archivar fincas
     Agenda.tsx      Labores por finca (tipo, fecha, recurrencia, "marcar hecha")
     Costos.tsx      Gastos por finca con total
+    Cosechas.tsx    Cosechas por finca (cantidad, unidad, cinta)
+    Ventas.tsx      Ventas con cobro parcial y "por cobrar"
+    Resumen.tsx     KPIs: pendientes, gastos, vendido, por cobrar, balance
 ```
 
 ## Modelo de seguridad
@@ -74,8 +80,9 @@ src/
 
 ## Pruebas
 
-**Frontend (este proyecto):** `npm test` — 22 pruebas que cubren validación, mapeo de
-errores, cálculo de totales y el guardia de seguridad (sin `service_role` ni JWT embebidos).
+**Frontend (este proyecto):** `npm test` — 33 pruebas que cubren validación (fincas,
+tareas, costos, cosechas, ventas con límite de cobro), mapeo de errores, cálculos de
+ventas y resumen, y el guardia de seguridad (sin `service_role` ni JWT embebidos).
 No requieren backend: usan lógica pura.
 
 **Backend (esquema):** `../supabase/tests/contrato.sql` es un contrato de ~280 líneas que
@@ -87,6 +94,7 @@ PostGIS; se puede correr pegándolo en el SQL Editor de Supabase o con `psql` co
 ## Pendiente (próximos incrementos)
 
 - Auth real: **teléfono + PIN de 6 dígitos**, cuentas creadas por admin (API admin de Supabase, sin SMS).
-- Pantallas restantes: **lotes, cosechas, ventas (cobro parcial), resumen semanal**.
+- **Lotes** (subdivisión de la finca) y asociar tareas/costos/cosechas a un lote.
 - **Compartir labor por WhatsApp** (texto) y vista pública `/t` por token.
+- Enlazar ventas con su cosecha (trazabilidad lote → cosecha → venta).
 - Camino a la app móvil: migrar la capa de datos a **PowerSync** (offline-first).

@@ -70,3 +70,45 @@ export function validarCosto(input: {
   if (!esFechaISOValida(input.fecha)) e.push('La fecha del gasto no es válida')
   return resultado(e)
 }
+
+export function validarCosecha(input: {
+  cantidad: number
+  unidadId: string
+  fecha: string
+}): Resultado {
+  const e: string[] = []
+  if (!Number.isFinite(input.cantidad) || input.cantidad <= 0)
+    e.push('La cantidad cosechada debe ser mayor que 0')
+  if (!input.unidadId) e.push('Selecciona la unidad (caja, quintal, kg…)')
+  if (!esFechaISOValida(input.fecha)) e.push('La fecha de cosecha no es válida')
+  return resultado(e)
+}
+
+export function validarVenta(input: {
+  comprador: string
+  cantidad: number
+  precioUnitario: number
+  fecha: string
+  montoCobrado: number
+  fechaUltimoCobro: string | null
+}): Resultado {
+  const e: string[] = []
+  if ((input.comprador ?? '').trim().length === 0) e.push('Indica el comprador')
+  if (!Number.isFinite(input.cantidad) || input.cantidad <= 0)
+    e.push('La cantidad debe ser mayor que 0')
+  if (!Number.isFinite(input.precioUnitario) || input.precioUnitario < 0)
+    e.push('El precio unitario no puede ser negativo')
+  if (!esFechaISOValida(input.fecha)) e.push('La fecha de la venta no es válida')
+
+  const total = (input.cantidad || 0) * (input.precioUnitario || 0)
+  if (!Number.isFinite(input.montoCobrado) || input.montoCobrado < 0)
+    e.push('El monto cobrado no puede ser negativo')
+  else if (input.montoCobrado > total)
+    e.push('El monto cobrado no puede superar el total de la venta')
+
+  // Regla del esquema: si hay cobro, debe haber fecha del último cobro.
+  if (input.montoCobrado > 0 && !esFechaISOValida(input.fechaUltimoCobro ?? ''))
+    e.push('Indica la fecha del último cobro')
+
+  return resultado(e)
+}

@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import {
   esFechaISOValida,
+  validarCosecha,
   validarCosto,
   validarFinca,
   validarTarea,
+  validarVenta,
 } from '../validacion'
 
 describe('esFechaISOValida', () => {
@@ -65,5 +67,48 @@ describe('validarCosto', () => {
   it('rechaza categoría fuera del enum y montos negativos', () => {
     expect(validarCosto({ categoria: 'viaje', monto: 10, fecha: '2026-12-01' }).ok).toBe(false)
     expect(validarCosto({ categoria: 'otro', monto: -1, fecha: '2026-12-01' }).ok).toBe(false)
+  })
+})
+
+describe('validarCosecha', () => {
+  it('acepta una cosecha válida', () => {
+    expect(validarCosecha({ cantidad: 120, unidadId: 'caja', fecha: '2026-12-01' }).ok).toBe(true)
+  })
+  it('exige cantidad > 0 y unidad', () => {
+    expect(validarCosecha({ cantidad: 0, unidadId: 'caja', fecha: '2026-12-01' }).ok).toBe(false)
+    expect(validarCosecha({ cantidad: 5, unidadId: '', fecha: '2026-12-01' }).ok).toBe(false)
+  })
+})
+
+describe('validarVenta', () => {
+  const base = {
+    comprador: 'Exportadora X',
+    cantidad: 100,
+    precioUnitario: 50,
+    fecha: '2026-12-01',
+    montoCobrado: 0,
+    fechaUltimoCobro: null as string | null,
+  }
+  it('acepta una venta sin cobro', () => {
+    expect(validarVenta(base).ok).toBe(true)
+  })
+  it('acepta cobro parcial con fecha de cobro', () => {
+    expect(
+      validarVenta({ ...base, montoCobrado: 2000, fechaUltimoCobro: '2026-12-02' }).ok,
+    ).toBe(true)
+  })
+  it('rechaza cobro mayor que el total (regla del esquema)', () => {
+    // total = 100 * 50 = 5000
+    const r = validarVenta({ ...base, montoCobrado: 6000, fechaUltimoCobro: '2026-12-02' })
+    expect(r.ok).toBe(false)
+    expect(r.errores.join()).toMatch(/superar el total/i)
+  })
+  it('exige fecha de cobro si hubo cobro', () => {
+    const r = validarVenta({ ...base, montoCobrado: 1000, fechaUltimoCobro: null })
+    expect(r.ok).toBe(false)
+    expect(r.errores.join()).toMatch(/último cobro/i)
+  })
+  it('exige comprador', () => {
+    expect(validarVenta({ ...base, comprador: '  ' }).ok).toBe(false)
   })
 })

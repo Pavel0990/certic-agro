@@ -7,8 +7,20 @@ import type { Finca } from '../lib/types'
 import { Fincas } from './Fincas'
 import { Agenda } from './Agenda'
 import { Costos } from './Costos'
+import { Cosechas } from './Cosechas'
+import { Ventas } from './Ventas'
+import { Resumen } from './Resumen'
 
-type Tab = 'fincas' | 'agenda' | 'costos'
+type Tab = 'fincas' | 'agenda' | 'costos' | 'cosechas' | 'ventas' | 'resumen'
+
+const TABS: { id: Tab; etiqueta: string }[] = [
+  { id: 'fincas', etiqueta: 'Fincas' },
+  { id: 'agenda', etiqueta: 'Agenda' },
+  { id: 'costos', etiqueta: 'Costos' },
+  { id: 'cosechas', etiqueta: 'Cosechas' },
+  { id: 'ventas', etiqueta: 'Ventas' },
+  { id: 'resumen', etiqueta: 'Resumen' },
+]
 
 export function Inicio({ session }: { session: Session }) {
   const [fincas, setFincas] = useState<Finca[]>([])
@@ -35,7 +47,7 @@ export function Inicio({ session }: { session: Session }) {
     void recargarFincas()
   }, [])
 
-  const necesitaFinca = tab === 'agenda' || tab === 'costos'
+  const necesitaFinca = tab !== 'fincas'
 
   return (
     <div className="app">
@@ -50,15 +62,15 @@ export function Inicio({ session }: { session: Session }) {
       </header>
 
       <nav className="tabsnav">
-        <button className={tab === 'fincas' ? 'navbtn activo' : 'navbtn'} onClick={() => setTab('fincas')}>
-          Fincas
-        </button>
-        <button className={tab === 'agenda' ? 'navbtn activo' : 'navbtn'} onClick={() => setTab('agenda')}>
-          Agenda
-        </button>
-        <button className={tab === 'costos' ? 'navbtn activo' : 'navbtn'} onClick={() => setTab('costos')}>
-          Costos
-        </button>
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            className={tab === t.id ? 'navbtn activo' : 'navbtn'}
+            onClick={() => setTab(t.id)}
+          >
+            {t.etiqueta}
+          </button>
+        ))}
       </nav>
 
       <main>
@@ -89,8 +101,14 @@ export function Inicio({ session }: { session: Session }) {
           </section>
         ) : tab === 'agenda' ? (
           <Agenda fincaId={fincaSel} />
-        ) : (
+        ) : tab === 'costos' ? (
           <Costos fincaId={fincaSel} />
+        ) : tab === 'cosechas' ? (
+          <Cosechas fincaId={fincaSel} />
+        ) : tab === 'ventas' ? (
+          <Ventas fincaId={fincaSel} />
+        ) : (
+          <Resumen fincaId={fincaSel} />
         )}
       </main>
     </div>

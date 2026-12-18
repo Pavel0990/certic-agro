@@ -1,0 +1,135 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { crearCosecha, listarCosechas, type Cosecha } from '../lib/cosechas'
+import { listarUnidades, type Unidad } from '../lib/catalogos'
+import { mensajeError } from '../lib/errores'
+
+function hoyISO() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+export function Cosechas({ fincaId }: { fincaId: string }) {
+  const [unidades, setUnidades] = useState<Unidad[]>([])
+  const [cosechas, setCosechas] = useState<Cosecha[]>([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const [cantidad, setCantidad] = useState('')
+  const [unidadId, setUnidadId] = useState('')
+  const [fecha, setFecha] = useState(hoyISO())
+  const [cinta, setCinta] = useState('')
+  const [guardando, setGuardando] = useState(false)
+
+  async function cargar() {
+    setError(null)
+    setCargando(true)
+    try {
+      const [u, cs] = await Promise.all([listarUnidades(), listarCosechas(fincaId)])
+      setUnidades(u)
+      setCosechas(cs)
+    } catch (err) {
+      setError(mensajeError(err))
+    } finally {
+      setCargando(false)
+    }
+  }
+
+  useEffect(() => {
+    void cargar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fincaId])
+
+  function nombreUnidad(id: string) {
+    return unidades.find((u) => u.id === id)?.nombre ?? id
+  }
+
+  async function onCrear(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setGuardando(true)
+    try {
+      await crearCosecha({ fincaId, cantidad: Number(cantidad), unidadId, fecha, cinta })
+      setCantidad('')
+      setCinta('')
+      await cargar()
+    } catch (err) {
+      setError(mensajeError(err))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  return (
+    <>
+      <section className="panel">
+        <h2>Nueva cosecha</h2>
+        <form onSubmit={onCrear} className="fila">
+          <label>
+            Cantidad
+            <input
+              type="number"
+              min="0.01"
+              step="0.01"
+              value={cantidad}
+              onChange={(e) => setCantidad(e.target.value)}
+              placeholder="120"
+            />
+          </label>
+          <label>
+            Unidad
+            <select value={unidadId} onChange={(e) => setUnidadId(e.target.value)}>
+              <option value="">Elige…</option>
+              {unidades.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Fecha
+            <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          </label>
+          <label>
+            Cinta (opcional)
+            <input value={cinta} onChange={(e) => setCinta(e.target.value)} placeholder="Azul" />
+          </label>
+          <button type="submit" className="primary" disabled={guardando}>
+            {guardando ? 'Guardando…' : 'Agregar'}
+          </button>
+        </form>
+        <p className="nota">Las unidades no se mezclan: cajas y kilos nunca se suman entre sí.</p>
+      </section>
+
+      <section className="panel">
+        <h2>Cosechas</h2>
+        {error && <p className="error">{error}</p>}
+        {cargando ? (
+          <p>Cargando…</p>
+        ) : cosechas.length === 0 ? (
+          <p className="nota">Sin cosechas registradas en esta finca.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Cantidad</th>
+                <th>Unidad</th>
+                <th>Cinta</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cosechas.map((c) => (
+                <tr key={c.id}>
+                  <td>{c.fecha}</td>
+                  <td>{c.cantidad}</td>
+                  <td>{nombreUnidad(c.unidad_id)}</td>
+                  <td>{c.cinta ?? '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </>
+  )
+}

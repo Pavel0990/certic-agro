@@ -223,6 +223,11 @@ th {
   max-width: 760px;
   margin: 16px auto 0;
   padding: 0 16px;
+  overflow-x: auto;
+}
+
+.navbtn {
+  white-space: nowrap;
 }
 
 .navbtn {
@@ -295,4 +300,40 @@ select {
 .chip.hecha {
   background: #e9f5ee;
   color: var(--verde-osc);
+}
+
+/* Resumen (KPIs) */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #f7faf8;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.kpi .num {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--verde-osc);
+}
+
+.kpi .num.pos {
+  color: var(--verde-osc);
+}
+
+.kpi .num.neg {
+  color: var(--rojo);
+}
+
+.kpi .lbl {
+  font-size: 12px;
+  color: var(--gris);
 }
