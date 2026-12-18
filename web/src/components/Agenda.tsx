@@ -1,0 +1,172 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { listarTiposLabor, type TipoLabor } from '../lib/catalogos'
+import { completarTarea, crearTarea, listarTareas, type Tarea } from '../lib/tareas'
+import { mensajeError } from '../lib/errores'
+
+function hoyISO() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+export function Agenda({ fincaId }: { fincaId: string }) {
+  const [tipos, setTipos] = useState<TipoLabor[]>([])
+  const [tareas, setTareas] = useState<Tarea[]>([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const [tipoLaborId, setTipoLaborId] = useState('')
+  const [titulo, setTitulo] = useState('')
+  const [fecha, setFecha] = useState(hoyISO())
+  const [recurrente, setRecurrente] = useState(false)
+  const [recurrenciaDias, setRecurrenciaDias] = useState('7')
+  const [guardando, setGuardando] = useState(false)
+
+  async function cargar() {
+    setError(null)
+    setCargando(true)
+    try {
+      const [t, ts] = await Promise.all([listarTiposLabor(), listarTareas(fincaId)])
+      setTipos(t)
+      setTareas(ts)
+    } catch (err) {
+      setError(mensajeError(err))
+    } finally {
+      setCargando(false)
+    }
+  }
+
+  useEffect(() => {
+    void cargar()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fincaId])
+
+  async function onCrear(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    setGuardando(true)
+    try {
+      await crearTarea({
+        fincaId,
+        tipoLaborId,
+        titulo,
+        fechaProgramada: fecha,
+        recurrenciaDias: recurrente ? Number(recurrenciaDias) : null,
+      })
+      setTitulo('')
+      await cargar()
+    } catch (err) {
+      setError(mensajeError(err))
+    } finally {
+      setGuardando(false)
+    }
+  }
+
+  async function onCompletar(t: Tarea) {
+    setError(null)
+    try {
+      await completarTarea(t)
+      await cargar()
+    } catch (err) {
+      setError(mensajeError(err))
+    }
+  }
+
+  return (
+    <>
+      <section className="panel">
+        <h2>Nueva labor</h2>
+        <form onSubmit={onCrear} className="fila">
+          <label>
+            Tipo de labor
+            <select value={tipoLaborId} onChange={(e) => setTipoLaborId(e.target.value)}>
+              <option value="">Elige…</option>
+              {tipos.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Título
+            <input
+              value={titulo}
+              onChange={(e) => setTitulo(e.target.value)}
+              placeholder="Fumigar lote norte"
+            />
+          </label>
+          <label>
+            Fecha
+            <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={recurrente}
+              onChange={(e) => setRecurrente(e.target.checked)}
+            />
+            Repetir cada
+          </label>
+          {recurrente && (
+            <label>
+              Días
+              <input
+                type="number"
+                min="1"
+                max="365"
+                value={recurrenciaDias}
+                onChange={(e) => setRecurrenciaDias(e.target.value)}
+              />
+            </label>
+          )}
+          <button type="submit" className="primary" disabled={guardando}>
+            {guardando ? 'Guardando…' : 'Agregar'}
+          </button>
+        </form>
+      </section>
+
+      <section className="panel">
+        <h2>Agenda</h2>
+        {error && <p className="error">{error}</p>}
+        {cargando ? (
+          <p>Cargando…</p>
+        ) : tareas.length === 0 ? (
+          <p className="nota">No hay labores para esta finca.</p>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Labor</th>
+                <th>Título</th>
+                <th>Estado</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {tareas.map((t) => (
+                <tr key={t.id}>
+                  <td>{t.fecha_programada}</td>
+                  <td>{t.tipos_labor?.nombre ?? '—'}</td>
+                  <td>
+                    {t.titulo}
+                    {t.recurrencia_dias ? ` 🔁${t.recurrencia_dias}d` : ''}
+                  </td>
+                  <td>
+                    <span className={`chip ${t.estado}`}>{t.estado}</span>
+                  </td>
+                  <td>
+                    {t.estado !== 'hecha' && (
+                      <button type="button" className="link ok" onClick={() => onCompletar(t)}>
+                        Marcar hecha
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
+    </>
+  )
+}

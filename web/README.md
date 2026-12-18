@@ -1,0 +1,92 @@
+# CERTIC AGRO · Frontend web (rama `Veneno`)
+
+Frontend web (Vite + React + TypeScript) conectado a **Supabase** con `supabase-js`.
+Es el primer frontend *con código fuente real* del proyecto: el `CERTIC AGRO — UI App.html`
+de la raíz es un prototipo compilado (bundle), aquí reconstruimos la app sobre el
+esquema real de `supabase/`.
+
+> Nota: la arquitectura final documentada es móvil (Expo + React Native + PowerSync, offline-first).
+> Este frontend web es un MVP / banco de pruebas para validar el backend y los flujos de punta a punta.
+
+## Puesta en marcha
+
+1. Crea un proyecto gratis en [supabase.com](https://supabase.com).
+2. En el **SQL Editor** ejecuta, en orden:
+   - `../supabase/migrations/0001_init.sql` (tablas, RLS, triggers, PostGIS)
+   - `../supabase/seed.sql` (catálogos: cultivos, tipos de labor, unidades)
+3. Para desarrollo, desactiva *Authentication → Providers → Email → "Confirm email"*
+   (así el login funciona al instante, sin correo de confirmación).
+4. Copia `.env.example` a `.env` y rellena:
+   ```
+   VITE_SUPABASE_URL=https://TU-PROYECTO.supabase.co
+   VITE_SUPABASE_ANON_KEY=tu-anon-public-key
+   ```
+5. Instala y arranca:
+   ```
+   npm install
+   npm run dev
+   ```
+
+## Scripts
+
+| Script | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo (http://localhost:5173) |
+| `npm run build` | Typecheck (`tsc -b`) + build de producción |
+| `npm run lint` | ESLint |
+| `npm test` | Pruebas unitarias (Vitest) |
+| `npm run test:watch` | Pruebas en modo watch |
+
+## Estructura
+
+```
+src/
+  lib/
+    supabase.ts     Cliente único (lee credenciales del .env)
+    types.ts        Tipos alineados con el esquema SQL
+    validacion.ts   Validación pura (refleja los CHECK del esquema)
+    errores.ts      Traduce errores de Postgres/RLS a español
+    fincas.ts       Datos: fincas (crear declarada, listar, archivar)
+    catalogos.ts    Datos: cultivos, tipos_labor, unidades (solo lectura)
+    tareas.ts       Datos: agenda (crear, listar, completar con recurrencia)
+    costos.ts       Datos: gastos (crear, listar, total)
+    __tests__/      Pruebas Vitest
+  components/
+    Login.tsx       Acceso de desarrollo (email + contraseña)
+    Inicio.tsx      Shell: pestañas Fincas / Agenda / Costos + selector de finca
+    Fincas.tsx      Crear / listar / archivar fincas
+    Agenda.tsx      Labores por finca (tipo, fecha, recurrencia, "marcar hecha")
+    Costos.tsx      Gastos por finca con total
+```
+
+## Modelo de seguridad
+
+- **RLS es la única fuente de verdad.** Toda tabla filtra por `productor_id = auth.uid()`:
+  cada usuario solo ve y edita lo suyo. El frontend no puede saltarse esto.
+- **La anon key es pública por diseño** (va en el navegador). NUNCA debe aparecer aquí la
+  `service_role` key ni ningún otro secreto; el test `__tests__/seguridad.test.ts` lo verifica
+  automáticamente en cada corrida.
+- **Validación en profundidad:** `validacion.ts` repite en el cliente las reglas del esquema
+  (área > 0, recurrencia 1..365, categorías válidas…) para mejor UX, pero el servidor
+  siempre revalida con sus `CHECK` y triggers.
+- **Concurrencia optimista:** las ediciones suben `revision` en 1; el servidor rechaza
+  revisiones viejas con el código `40001`, que `errores.ts` traduce a "Requiere revisión".
+
+## Pruebas
+
+**Frontend (este proyecto):** `npm test` — 22 pruebas que cubren validación, mapeo de
+errores, cálculo de totales y el guardia de seguridad (sin `service_role` ni JWT embebidos).
+No requieren backend: usan lógica pura.
+
+**Backend (esquema):** `../supabase/tests/contrato.sql` es un contrato de ~280 líneas que
+verifica, entre otros: aislamiento entre productores (un productor no ve/toca datos de otro),
+que el productor no puede cambiarse el `rol` ni `verificado`, los conflictos de concurrencia,
+los límites de cobro parcial y la protección de registros archivados. Requiere Postgres +
+PostGIS; se puede correr pegándolo en el SQL Editor de Supabase o con `psql` contra la base.
+
+## Pendiente (próximos incrementos)
+
+- Auth real: **teléfono + PIN de 6 dígitos**, cuentas creadas por admin (API admin de Supabase, sin SMS).
+- Pantallas restantes: **lotes, cosechas, ventas (cobro parcial), resumen semanal**.
+- **Compartir labor por WhatsApp** (texto) y vista pública `/t` por token.
+- Camino a la app móvil: migrar la capa de datos a **PowerSync** (offline-first).
