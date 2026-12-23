@@ -3,12 +3,13 @@ import { listarTiposLabor, type TipoLabor } from '../lib/catalogos'
 import { completarTarea, crearTarea, listarTareas, type Tarea } from '../lib/tareas'
 import { listarLotes, nombreDeLote, type Lote } from '../lib/lotes'
 import { mensajeError } from '../lib/errores'
+import { enlaceWhatsApp, mensajeWhatsAppTarea } from '../lib/compartir'
 
 function hoyISO() {
   return new Date().toISOString().slice(0, 10)
 }
 
-export function Agenda({ fincaId }: { fincaId: string }) {
+export function Agenda({ fincaId, fincaNombre }: { fincaId: string; fincaNombre?: string }) {
   const [tipos, setTipos] = useState<TipoLabor[]>([])
   const [tareas, setTareas] = useState<Tarea[]>([])
   const [lotes, setLotes] = useState<Lote[]>([])
@@ -77,6 +78,12 @@ export function Agenda({ fincaId }: { fincaId: string }) {
     } catch (err) {
       setError(mensajeError(err))
     }
+  }
+
+  function onCompartir(t: Tarea) {
+    const lote = t.lote_id ? (lotes.find((l) => l.id === t.lote_id)?.nombre ?? null) : null
+    const mensaje = mensajeWhatsAppTarea(t, { finca: fincaNombre, lote })
+    window.open(enlaceWhatsApp(mensaje), '_blank', 'noopener,noreferrer')
   }
 
   return (
@@ -176,12 +183,20 @@ export function Agenda({ fincaId }: { fincaId: string }) {
                   <td>
                     <span className={`chip ${t.estado}`}>{t.estado}</span>
                   </td>
-                  <td>
+                  <td className="acciones">
                     {t.estado !== 'hecha' && (
                       <button type="button" className="link ok" onClick={() => onCompletar(t)}>
                         Marcar hecha
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="link wa"
+                      onClick={() => onCompartir(t)}
+                      title="Compartir esta labor por WhatsApp"
+                    >
+                      WhatsApp
+                    </button>
                   </td>
                 </tr>
               ))}

@@ -216,6 +216,17 @@ th {
   color: var(--verde);
 }
 
+.link.wa {
+  color: #25d366;
+  font-weight: 600;
+}
+
+.acciones {
+  display: flex;
+  gap: 0.75rem;
+  white-space: nowrap;
+}
+
 /* Navegación por pestañas */
 .tabsnav {
   display: flex;

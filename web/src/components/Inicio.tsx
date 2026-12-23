@@ -104,7 +104,7 @@ export function Inicio({ session }: { session: Session }) {
         ) : tab === 'lotes' ? (
           <Lotes fincaId={fincaSel} />
         ) : tab === 'agenda' ? (
-          <Agenda fincaId={fincaSel} />
+          <Agenda fincaId={fincaSel} fincaNombre={fincas.find((f) => f.id === fincaSel)?.nombre} />
         ) : tab === 'costos' ? (
           <Costos fincaId={fincaSel} />
         ) : tab === 'cosechas' ? (
