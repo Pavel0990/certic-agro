@@ -20,6 +20,34 @@
   color: var(--gris);
 }
 
+/* Vista pública /t */
+.card.publico {
+  max-width: 440px;
+}
+
+.detalle {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 16px;
+  margin: 8px 0 16px;
+}
+
+.detalle dt {
+  color: var(--gris);
+  font-size: 13px;
+}
+
+.detalle dd {
+  margin: 0;
+}
+
+.pie {
+  margin: 8px 0 0;
+  color: var(--gris);
+  font-size: 12px;
+  text-align: center;
+}
+
 .tabs {
   display: flex;
   gap: 8px;
@@ -347,4 +375,36 @@ select {
 .kpi .lbl {
   font-size: 12px;
   color: var(--gris);
+}
+
+/* Móvil: la app se usa sobre todo en el celular */
+@media (max-width: 640px) {
+  main {
+    margin: 16px auto;
+    gap: 14px;
+  }
+
+  .panel {
+    padding: 16px 14px;
+  }
+
+  /* Tablas anchas (p. ej. Ventas) no se aplastan: se desplazan en horizontal */
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .selfinca {
+    max-width: none;
+  }
+
+  .topbar {
+    padding: 10px 14px;
+  }
+
+  .who {
+    display: none;
+  }
 }

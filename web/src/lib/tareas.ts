@@ -110,3 +110,17 @@ export async function completarTarea(t: Tarea): Promise<void> {
     if (e2) throw e2
   }
 }
+
+/**
+ * Emite (en el servidor) un enlace público de una labor y devuelve el token.
+ * El servidor guarda solo el hash; emitir uno nuevo revoca el anterior.
+ * `dias` = vencimiento (1..30). Requiere sesión.
+ */
+export async function emitirEnlaceTarea(tareaId: string, dias = 7): Promise<string> {
+  const { data, error } = await supabase.rpc('emitir_enlace', { p_tarea: tareaId, p_dias: dias })
+  if (error) throw error
+  if (typeof data !== 'string' || data.length === 0) {
+    throw new Error('El servidor no devolvió un enlace válido')
+  }
+  return data
+}

@@ -1,9 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { listarTiposLabor, type TipoLabor } from '../lib/catalogos'
-import { completarTarea, crearTarea, listarTareas, type Tarea } from '../lib/tareas'
+import {
+  completarTarea,
+  crearTarea,
+  emitirEnlaceTarea,
+  listarTareas,
+  type Tarea,
+} from '../lib/tareas'
 import { listarLotes, nombreDeLote, type Lote } from '../lib/lotes'
 import { mensajeError } from '../lib/errores'
 import { enlaceWhatsApp, mensajeWhatsAppTarea } from '../lib/compartir'
+import { urlVistaPublica } from '../lib/publico'
 
 function hoyISO() {
   return new Date().toISOString().slice(0, 10)
@@ -80,10 +87,26 @@ export function Agenda({ fincaId, fincaNombre }: { fincaId: string; fincaNombre?
     }
   }
 
-  function onCompartir(t: Tarea) {
+  async function onCompartir(t: Tarea) {
     const lote = t.lote_id ? (lotes.find((l) => l.id === t.lote_id)?.nombre ?? null) : null
-    const mensaje = mensajeWhatsAppTarea(t, { finca: fincaNombre, lote })
-    window.open(enlaceWhatsApp(mensaje), '_blank', 'noopener,noreferrer')
+    // Abrir la pestaña ya (gesto del usuario) para no toparse con el bloqueador.
+    const win = window.open('about:blank', '_blank')
+    let url: string | null = null
+    try {
+      const token = await emitirEnlaceTarea(t.id)
+      url = urlVistaPublica(token, window.location.origin)
+    } catch {
+      // Sin backend de enlaces: se comparte solo el texto de la labor.
+      url = null
+    }
+    const mensaje = mensajeWhatsAppTarea(t, { finca: fincaNombre, lote, url })
+    const destino = enlaceWhatsApp(mensaje)
+    if (win) {
+      win.opener = null
+      win.location.href = destino
+    } else {
+      window.open(destino, '_blank', 'noopener,noreferrer')
+    }
   }
 
   return (
@@ -192,7 +215,7 @@ export function Agenda({ fincaId, fincaNombre }: { fincaId: string; fincaNombre?
                     <button
                       type="button"
                       className="link wa"
-                      onClick={() => onCompartir(t)}
+                      onClick={() => void onCompartir(t)}
                       title="Compartir esta labor por WhatsApp"
                     >
                       WhatsApp

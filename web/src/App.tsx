@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase, supabaseConfigurado } from './lib/supabase'
+import { esRutaPublica } from './lib/publico'
 import { Login } from './components/Login'
 import { Inicio } from './components/Inicio'
+import { VistaPublicaLabor } from './components/VistaPublicaLabor'
 import './App.css'
 
 function SetupPendiente() {
@@ -28,7 +30,14 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(null)
   const [listo, setListo] = useState(false)
 
+  // Ruta pública /t/<token>: no depende de sesión ni de configuración.
+  const rutaPublica = esRutaPublica(window.location.pathname)
+
   useEffect(() => {
+    if (rutaPublica) {
+      setListo(true)
+      return
+    }
     if (!supabaseConfigurado) {
       setListo(true)
       return
@@ -41,8 +50,10 @@ export default function App() {
       setSession(s)
     })
     return () => sub.subscription.unsubscribe()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  if (rutaPublica) return <VistaPublicaLabor />
   if (!supabaseConfigurado) return <SetupPendiente />
   if (!listo) return <div className="card">Cargando…</div>
   if (!session) return <Login />

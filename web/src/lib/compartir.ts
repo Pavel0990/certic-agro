@@ -8,6 +8,8 @@ export interface ContextoTarea {
   lote?: string | null
   /** Nombre del tipo de labor (ej. "Fumigación"). Si falta, se usa el embebido. */
   labor?: string
+  /** Enlace público (/t#<token>) para ver la labor sin cuenta. Opcional. */
+  url?: string | null
 }
 
 /** Solo dígitos: wa.me exige el teléfono en formato internacional sin signos. */
@@ -31,6 +33,7 @@ export function mensajeWhatsAppTarea(tarea: Tarea, ctx: ContextoTarea = {}): str
   if (tarea.recurrencia_dias) lineas.push(`• Se repite cada ${tarea.recurrencia_dias} días`)
   lineas.push(`• Estado: ${tarea.estado}`)
   if (tarea.descripcion) lineas.push(`• Nota: ${tarea.descripcion}`)
+  if (ctx.url) lineas.push(`• Ver: ${ctx.url}`)
 
   return lineas.join('\n')
 }

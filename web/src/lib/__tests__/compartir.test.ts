@@ -63,6 +63,15 @@ describe('mensajeWhatsAppTarea', () => {
   it('usa labor del contexto por encima del embebido', () => {
     expect(mensajeWhatsAppTarea(tarea(), { labor: 'Riego' })).toContain('Labor: Riego')
   })
+
+  it('incluye el enlace público cuando se pasa url', () => {
+    const m = mensajeWhatsAppTarea(tarea(), { url: 'https://app.certic/t#abc' })
+    expect(m).toContain('Ver: https://app.certic/t#abc')
+  })
+
+  it('no añade línea de enlace si url es null', () => {
+    expect(mensajeWhatsAppTarea(tarea(), { url: null })).not.toContain('Ver:')
+  })
 })
 
 describe('enlaceWhatsApp', () => {
