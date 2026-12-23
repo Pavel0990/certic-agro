@@ -58,7 +58,7 @@ src/
     Login.tsx       Acceso de desarrollo (email + contraseña)
     Inicio.tsx      Shell: pestañas + selector de finca
     Fincas.tsx      Crear / listar / archivar fincas
-    Agenda.tsx      Labores por finca (tipo, fecha, recurrencia, "marcar hecha")
+    Agenda.tsx      Labores por finca (tipo, fecha, recurrencia, "marcar hecha", compartir por WhatsApp)
     Costos.tsx      Gastos por finca con total
     Cosechas.tsx    Cosechas por finca (cantidad, unidad, cinta)
     Ventas.tsx      Ventas con cobro parcial, "por cobrar" y cosecha de origen
@@ -80,10 +80,10 @@ src/
 
 ## Pruebas
 
-**Frontend (este proyecto):** `npm test` — 38 pruebas que cubren validación (fincas,
+**Frontend (este proyecto):** `npm test` — 45 pruebas que cubren validación (fincas,
 tareas, costos, cosechas, ventas con límite de cobro), mapeo de errores, cálculos de
-ventas y resumen, trazabilidad venta↔cosecha, y el guardia de seguridad (sin
-`service_role` ni JWT embebidos). No requieren backend: usan lógica pura.
+ventas y resumen, trazabilidad venta↔cosecha, compartir por WhatsApp, y el guardia de
+seguridad (sin `service_role` ni JWT embebidos). No requieren backend: usan lógica pura.
 
 **Backend (esquema):** `../supabase/tests/contrato.sql` es un contrato de ~280 líneas que
 verifica, entre otros: aislamiento entre productores (un productor no ve/toca datos de otro),
@@ -94,10 +94,11 @@ PostGIS; se puede correr pegándolo en el SQL Editor de Supabase o con `psql` co
 ## Pendiente (próximos incrementos)
 
 - Auth real: **teléfono + PIN de 6 dígitos**, cuentas creadas por admin (API admin de Supabase, sin SMS).
-- **Compartir labor por WhatsApp** (texto) y vista pública `/t` por token.
+- **Vista pública `/t` por token** para compartir una labor sin cuenta (requiere backend).
 - Camino a la app móvil: migrar la capa de datos a **PowerSync** (offline-first).
 
 ### Ya implementado
 
 - **Lotes** (subdivisión de la finca) y asociación opcional de labores/costos/cosechas a un lote.
 - **Trazabilidad venta → cosecha**: cada venta puede enlazar su cosecha de origen.
+- **Compartir labor por WhatsApp**: botón en la Agenda que arma el mensaje (`lib/compartir.ts`) y abre `wa.me` con el texto precargado.
