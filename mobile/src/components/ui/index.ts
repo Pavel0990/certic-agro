@@ -1,8 +1,11 @@
+export { BarraPestanas } from './BarraPestanas';
 export { Boton } from './Boton';
 export { Campo } from './Campo';
 export { Chip } from './Chip';
 export { EstadoGuardado } from './EstadoGuardado';
 export { Icono } from './Icono';
 export type { NombreIcono } from './Icono';
+export { Pantalla } from './Pantalla';
 export { Tarjeta } from './Tarjeta';
+export { Teclado } from './Teclado';
 export { Toast } from './Toast';
