@@ -11,8 +11,9 @@ import { Costos } from './Costos'
 import { Cosechas } from './Cosechas'
 import { Ventas } from './Ventas'
 import { Resumen } from './Resumen'
+import { Mercado } from './Mercado'
 
-type Tab = 'fincas' | 'lotes' | 'agenda' | 'costos' | 'cosechas' | 'ventas' | 'resumen'
+type Tab = 'fincas' | 'lotes' | 'agenda' | 'costos' | 'cosechas' | 'ventas' | 'resumen' | 'mercado'
 
 const TABS: { id: Tab; etiqueta: string }[] = [
   { id: 'fincas', etiqueta: 'Fincas' },
@@ -22,6 +23,7 @@ const TABS: { id: Tab; etiqueta: string }[] = [
   { id: 'cosechas', etiqueta: 'Cosechas' },
   { id: 'ventas', etiqueta: 'Ventas' },
   { id: 'resumen', etiqueta: 'Resumen' },
+  { id: 'mercado', etiqueta: 'Mercado' },
 ]
 
 export function Inicio({ session }: { session: Session }) {
@@ -49,7 +51,7 @@ export function Inicio({ session }: { session: Session }) {
     void recargarFincas()
   }, [])
 
-  const necesitaFinca = tab !== 'fincas'
+  const necesitaFinca = tab !== 'fincas' && tab !== 'mercado'
 
   return (
     <div className="app">
@@ -97,6 +99,8 @@ export function Inicio({ session }: { session: Session }) {
           <p>Cargando…</p>
         ) : tab === 'fincas' ? (
           <Fincas fincas={fincas} recargar={recargarFincas} />
+        ) : tab === 'mercado' ? (
+          <Mercado />
         ) : fincas.length === 0 ? (
           <section className="panel">
             <p className="nota">Primero crea una finca en la pestaña «Fincas».</p>

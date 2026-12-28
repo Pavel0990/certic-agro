@@ -407,4 +407,147 @@ select {
   .who {
     display: none;
   }
+
+  .tarjetas {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* ============ Mercado ============ */
+.subnav {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 4px;
+}
+
+.chipsfiltro {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.chipf {
+  border: 1px solid var(--borde);
+  background: #fff;
+  color: var(--tinta);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.chipf.activo {
+  background: var(--verde-osc);
+  color: #fff;
+  border-color: var(--verde-osc);
+}
+
+.ancho {
+  flex-basis: 100%;
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.tarjeta {
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #fff;
+}
+
+.tarjeta-top {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.tarjeta h3 {
+  margin: 2px 0 0;
+  font-size: 16px;
+}
+
+.tarjeta .precio {
+  font-weight: 800;
+  font-size: 17px;
+  color: var(--verde-osc);
+  margin: 0;
+}
+
+.tarjeta .meta {
+  color: var(--gris);
+  font-size: 13px;
+  margin: 0;
+}
+
+.tarjeta .desc {
+  font-size: 13px;
+  margin: 2px 0 0;
+}
+
+.tarjeta button.primary {
+  margin-top: 8px;
+}
+
+.tipobadge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  background: #e9f5ee;
+  color: var(--verde-osc);
+}
+
+.tipobadge.agroquimico {
+  background: #e7eefb;
+  color: #244a9c;
+}
+
+.tipobadge.finca {
+  background: #fdf0e6;
+  color: #b25a12;
+}
+
+.opbadge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f1efe9;
+  color: var(--tinta);
+}
+
+.pedidoform {
+  margin-top: 10px;
+  border-top: 1px solid var(--borde);
+  padding-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Chips de estado del mercado */
+.chip.pausada,
+.chip.cancelado,
+.chip.rechazado,
+.chip.archivada {
+  background: #f1efe9;
+  color: #6b6b66;
+}
+
+.chip.vendida,
+.chip.aceptado,
+.chip.completado {
+  background: #e9f5ee;
+  color: var(--verde-osc);
 }

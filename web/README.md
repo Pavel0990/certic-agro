@@ -80,11 +80,11 @@ src/
 
 ## Pruebas
 
-**Frontend (este proyecto):** `npm test` — 54 pruebas que cubren validación (fincas,
-tareas, costos, cosechas, ventas con límite de cobro), mapeo de errores, cálculos de
-ventas y resumen, trazabilidad venta↔cosecha, compartir por WhatsApp, rutas/token de la
-vista pública, y el guardia de seguridad (sin `service_role` ni JWT embebidos). No
-requieren backend: usan lógica pura.
+**Frontend (este proyecto):** `npm test` — 65 pruebas que cubren validación (fincas,
+tareas, costos, cosechas, ventas con límite de cobro, publicaciones/pedidos del mercado),
+mapeo de errores, cálculos de ventas y resumen, trazabilidad venta↔cosecha, compartir por
+WhatsApp, rutas/token de la vista pública, formato de precios y logística, y el guardia de
+seguridad (sin `service_role` ni JWT embebidos). No requieren backend: usan lógica pura.
 
 **Backend (esquema):** `../supabase/tests/contrato.sql` es un contrato de ~280 líneas que
 verifica, entre otros: aislamiento entre productores (un productor no ve/toca datos de otro),
@@ -104,3 +104,4 @@ PostGIS; se puede correr pegándolo en el SQL Editor de Supabase o con `psql` co
 - **Compartir labor por WhatsApp**: botón en la Agenda que arma el mensaje (`lib/compartir.ts`) y abre `wa.me` con el texto precargado; si el backend está activo, incluye además el enlace público.
 - **Vista pública `/t#<token>`** (`components/VistaPublicaLabor.tsx` + `lib/publico.ts`): un trabajador sin cuenta abre el enlace y ve la labor en solo lectura. Alineada al contrato del esquema (`tarea_por_token`, `emitir_enlace`); al emitir y leer tokens usa las RPC del backend. El token viaja en el **hash** (`#`) para no quedar en logs del servidor. Funciona en cuanto exista el proyecto Supabase.
 - **Responsive móvil**: las tablas anchas (p. ej. Ventas) se desplazan en horizontal en pantallas pequeñas en lugar de aplastarse.
+- **Marketplace** (`components/Mercado*.tsx` + `lib/mercado.ts`, `lib/pedidos.ts`, `lib/logistica.ts`): vitrina pública para vender/comprar **productos agrícolas, agroquímicos y fincas**. Explorar con filtros por tipo y búsqueda; publicar con detalles; hacer pedidos (sin pago en la app). En cada pedido se ofrece la **logística de Certic** (el equipo cotiza el envío productor↔comprador). Contrato de backend en `../supabase/migrations/0002_marketplace.sql` (tablas `mercado_publicaciones`, `mercado_pedidos`, `mercado_logistica` con RLS pública de vitrina y función admin `cotizar_logistica`).
