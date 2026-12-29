@@ -55,6 +55,29 @@ sitio con `https`; por la red local (`http://192.168…`) abre, pero no se insta
 | `npm test` | Pruebas unitarias (Vitest) |
 | `npm run test:watch` | Pruebas en modo watch |
 
+## Despliegue en Vercel
+
+El proyecto vive en el subdirectorio `web/` del repo. Pasos en el panel de Vercel:
+
+1. **Add New… → Project** e importa el repo `Pavel0990/certic-agro`.
+   (La cuenta de GitHub conectada a Vercel debe tener acceso al repo.)
+2. **Root Directory** → `web`. El framework se detecta solo (**Vite**):
+   build `npm run build`, salida `dist`.
+3. **Environment Variables** (Production y Preview):
+   - `VITE_SUPABASE_URL` = `https://TU-PROYECTO.supabase.co`
+   - `VITE_SUPABASE_ANON_KEY` = tu *publishable/anon* key
+   (Se incrustan en el build; la *publishable* es pública por diseño.)
+   Sin ellas se publica el modo prototipo, que sirve para demostraciones.
+4. **Production Branch**: en *Settings → Git*, elige la rama que quieras publicar.
+5. Deploy. Cada push a la rama de producción vuelve a desplegar automáticamente.
+
+`vercel.json` ya incluye el *rewrite* SPA para que rutas como `/t` (vista pública
+de una labor) sirvan `index.html` en vez de dar 404.
+
+> Tras el primer deploy, opcionalmente agrega el dominio de Vercel en
+> *Supabase → Authentication → URL Configuration* (solo si luego usas flujos de
+> correo/redirect; el login por email+contraseña no lo necesita).
+
 ## Estructura
 
 ```
