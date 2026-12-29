@@ -13,6 +13,8 @@ esquema real de `supabase/`.
 1. Crea un proyecto gratis en [supabase.com](https://supabase.com).
 2. En el **SQL Editor** ejecuta, en orden:
    - `../supabase/migrations/0001_init.sql` (tablas, RLS, triggers, PostGIS)
+   - `../supabase/migrations/0002_marketplace.sql` (publicaciones, pedidos, logística)
+   - `../supabase/migrations/0003_admin.sql` (panel admin de logística)
    - `../supabase/seed.sql` (catálogos: cultivos, tipos de labor, unidades)
 3. Para desarrollo, desactiva *Authentication → Providers → Email → "Confirm email"*
    (así el login funciona al instante, sin correo de confirmación).
@@ -36,6 +38,29 @@ esquema real de `supabase/`.
 | `npm run lint` | ESLint |
 | `npm test` | Pruebas unitarias (Vitest) |
 | `npm run test:watch` | Pruebas en modo watch |
+
+## Despliegue en Vercel
+
+El proyecto vive en el subdirectorio `web/` del repo. Pasos en el panel de Vercel:
+
+1. **Add New… → Project** e importa el repo `Pavel0990/certic-agro`.
+   (La cuenta de GitHub conectada a Vercel debe tener acceso al repo.)
+2. **Root Directory** → `web`. El framework se detecta solo (**Vite**):
+   build `npm run build`, salida `dist`.
+3. **Environment Variables** (Production y Preview):
+   - `VITE_SUPABASE_URL` = `https://TU-PROYECTO.supabase.co`
+   - `VITE_SUPABASE_ANON_KEY` = tu *publishable/anon* key
+   (Se incrustan en el build; la *publishable* es pública por diseño.)
+4. **Production Branch**: en *Settings → Git*, pon `Veneno` (ahí está el código);
+   o fusiona `Veneno` → `main` y despliega `main`.
+5. Deploy. Cada push a la rama de producción vuelve a desplegar automáticamente.
+
+`vercel.json` ya incluye el *rewrite* SPA para que rutas como `/t` (vista pública
+de una labor) sirvan `index.html` en vez de dar 404.
+
+> Tras el primer deploy, opcionalmente agrega el dominio de Vercel en
+> *Supabase → Authentication → URL Configuration* (solo si luego usas flujos de
+> correo/redirect; el login por email+contraseña no lo necesita).
 
 ## Estructura
 
