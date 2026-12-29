@@ -12,8 +12,19 @@ import { Cosechas } from './Cosechas'
 import { Ventas } from './Ventas'
 import { Resumen } from './Resumen'
 import { Mercado } from './Mercado'
+import { AdminLogistica } from './AdminLogistica'
+import { esAdmin } from '../lib/admin'
 
-type Tab = 'fincas' | 'lotes' | 'agenda' | 'costos' | 'cosechas' | 'ventas' | 'resumen' | 'mercado'
+type Tab =
+  | 'fincas'
+  | 'lotes'
+  | 'agenda'
+  | 'costos'
+  | 'cosechas'
+  | 'ventas'
+  | 'resumen'
+  | 'mercado'
+  | 'admin'
 
 const TABS: { id: Tab; etiqueta: string }[] = [
   { id: 'fincas', etiqueta: 'Fincas' },
@@ -32,6 +43,7 @@ export function Inicio({ session }: { session: Session }) {
   const [tab, setTab] = useState<Tab>('fincas')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [admin, setAdmin] = useState(false)
 
   async function recargarFincas() {
     setError(null)
@@ -49,9 +61,11 @@ export function Inicio({ session }: { session: Session }) {
 
   useEffect(() => {
     void recargarFincas()
+    void esAdmin().then(setAdmin)
   }, [])
 
-  const necesitaFinca = tab !== 'fincas' && tab !== 'mercado'
+  const tabs = admin ? [...TABS, { id: 'admin' as Tab, etiqueta: 'Admin' }] : TABS
+  const necesitaFinca = tab !== 'fincas' && tab !== 'mercado' && tab !== 'admin'
 
   return (
     <div className="app">
@@ -66,7 +80,7 @@ export function Inicio({ session }: { session: Session }) {
       </header>
 
       <nav className="tabsnav">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             className={tab === t.id ? 'navbtn activo' : 'navbtn'}
@@ -101,6 +115,8 @@ export function Inicio({ session }: { session: Session }) {
           <Fincas fincas={fincas} recargar={recargarFincas} />
         ) : tab === 'mercado' ? (
           <Mercado />
+        ) : tab === 'admin' ? (
+          <AdminLogistica />
         ) : fincas.length === 0 ? (
           <section className="panel">
             <p className="nota">Primero crea una finca en la pestaña «Fincas».</p>
