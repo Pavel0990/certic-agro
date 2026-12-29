@@ -16,9 +16,9 @@ export default function LayoutPestanas() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Inicio' }} />
-      <Tabs.Screen name="fincas" options={{ title: 'Fincas' }} />
-      <Tabs.Screen name="agenda" options={{ title: 'Agenda' }} />
-      <Tabs.Screen name="finanzas" options={{ title: 'Finanzas' }} />
+      <Tabs.Screen name="fincas/index" options={{ title: 'Fincas' }} />
+      <Tabs.Screen name="agenda/index" options={{ title: 'Agenda' }} />
+      <Tabs.Screen name="finanzas/index" options={{ title: 'Finanzas' }} />
       <Tabs.Screen name="perfil" options={{ title: 'Perfil' }} />
     </Tabs>
   );

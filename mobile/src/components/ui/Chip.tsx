@@ -6,19 +6,21 @@ type Props = {
   children: string;
   seleccionado?: boolean;
   onPress?: () => void;
+  /** Dentro de una tarjeta blanca el chip apagado va gris, para que se vea. */
+  enTarjeta?: boolean;
 };
 
 /**
  * Chip de filtro o selección. El lima solo marca lo seleccionado: nunca se usa
  * como adorno (certic-agro-prompt-mvp.md).
  */
-export function Chip({ children, seleccionado = false, onPress }: Props) {
+export function Chip({ children, seleccionado = false, onPress, enTarjeta = false }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ selected: seleccionado }}
       onPress={onPress}
-      style={[base.chip, seleccionado ? base.activo : base.inactivo]}
+      style={[base.chip, seleccionado ? base.activo : enTarjeta ? base.tenue : base.inactivo]}
     >
       <Text style={[textos.chip, seleccionado ? base.textoActivo : base.textoInactivo]}>
         {children}
@@ -40,6 +42,9 @@ const base = StyleSheet.create({
   },
   inactivo: {
     backgroundColor: colores.superficie,
+  },
+  tenue: {
+    backgroundColor: colores.fondo,
   },
   textoActivo: {
     color: colores.tinta,

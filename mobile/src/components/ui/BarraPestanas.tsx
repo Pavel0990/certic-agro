@@ -11,17 +11,17 @@ import { Icono, type NombreIcono } from './Icono';
 // Los íconos van SIEMPRE con su texto debajo, nunca solos (D16).
 const ICONOS: Record<string, NombreIcono> = {
   index: 'casa',
-  fincas: 'mapa',
-  agenda: 'lista',
-  finanzas: 'dinero',
+  'fincas/index': 'mapa',
+  'agenda/index': 'lista',
+  'finanzas/index': 'dinero',
   perfil: 'persona',
 };
 
 const NOMBRES: Record<string, string> = {
   index: 'Inicio',
-  fincas: 'Fincas',
-  agenda: 'Agenda',
-  finanzas: 'Finanzas',
+  'fincas/index': 'Fincas',
+  'agenda/index': 'Agenda',
+  'finanzas/index': 'Finanzas',
   perfil: 'Perfil',
 };
 

@@ -14,6 +14,7 @@ type Props = {
    * con puntos y comas (RF-FZA-09, D16).
    */
   interpretado?: string;
+  multilinea?: boolean;
 };
 
 export function Campo({
@@ -23,6 +24,7 @@ export function Campo({
   marcador,
   teclado = 'default',
   interpretado,
+  multilinea = false,
 }: Props) {
   return (
     <View style={base.grupo}>
@@ -34,6 +36,7 @@ export function Campo({
         placeholder={marcador}
         placeholderTextColor={colores.inactivo}
         keyboardType={teclado}
+        multiline={multilinea}
         style={base.entrada}
       />
       {interpretado ? <Text style={base.interpretado}>{interpretado}</Text> : null}

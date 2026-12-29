@@ -1,11 +1,17 @@
 export { BarraPestanas } from './BarraPestanas';
 export { Boton } from './Boton';
+export { BotonArchivar } from './BotonArchivar';
+export { BotonFlotante } from './BotonFlotante';
 export { Campo } from './Campo';
 export { Chip } from './Chip';
 export { EstadoGuardado } from './EstadoGuardado';
 export { Icono } from './Icono';
 export type { NombreIcono } from './Icono';
-export { Pantalla } from './Pantalla';
+export { Opciones } from './Opciones';
+export { Pantalla, volver } from './Pantalla';
+export { SelectorFecha } from './SelectorFecha';
+export { SelectorFinca } from './SelectorFinca';
 export { Tarjeta } from './Tarjeta';
+export { TarjetaLabor } from './TarjetaLabor';
 export { Teclado } from './Teclado';
 export { Toast } from './Toast';

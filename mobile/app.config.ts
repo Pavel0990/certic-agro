@@ -44,6 +44,7 @@ const config: ExpoConfig = {
     // El token de sesión va aquí, nunca en AsyncStorage: el teléfono se
     // comparte con la familia (D2).
     'expo-secure-store',
+    'expo-sqlite',
   ],
 
   // EAS Update: las correcciones de pantalla solo llegan a apps con el

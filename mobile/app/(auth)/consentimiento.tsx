@@ -1,8 +1,11 @@
-import { router } from 'expo-router';
+import { Redirect } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Boton } from '@/components/ui';
+import { useEstado } from '@/db/base';
+import { intentar } from '@/lib/avisos';
+import { aceptarTerminos, cerrarSesion, terminosAlDia } from '@/lib/sesion';
 import { colores, espacio, radios, textos } from '@/theme';
 
 // Qué se guarda, para qué y quién lo ve. En español sencillo, sin jerga
@@ -12,6 +15,11 @@ const PUNTOS = [
     titulo: 'Qué guardamos',
     texto:
       'Tu nombre y teléfono, tus fincas y lotes, y las labores, gastos, cosechas y ventas que registres.',
+  },
+  {
+    titulo: 'Dónde se guarda',
+    texto:
+      'En esta versión, solo en este teléfono. Todavía no hay copia en internet: si pierdes el teléfono o borras la app, se pierden los datos.',
   },
   {
     titulo: 'Para qué',
@@ -36,9 +44,10 @@ const PUNTOS = [
 export default function Consentimiento() {
   const inset = useSafeAreaInsets();
 
-  // La versión aceptada se registra con aceptar_terminos() en el servidor,
-  // que pone la fecha. La app nunca escribe terminos_at directamente.
-  const aceptar = () => router.replace('/(tabs)');
+  const { usuario } = useEstado();
+
+  if (!usuario) return <Redirect href="/login" />;
+  if (terminosAlDia(usuario)) return <Redirect href="/" />;
 
   return (
     <View style={base.raiz}>
@@ -62,7 +71,10 @@ export default function Consentimiento() {
       </ScrollView>
 
       <View style={[base.pie, { paddingBottom: inset.bottom + espacio.lg }]}>
-        <Boton onPress={aceptar}>Entiendo y acepto</Boton>
+        <Boton onPress={() => intentar(aceptarTerminos)}>Entiendo y acepto</Boton>
+        <Boton variante="blanco" onPress={() => intentar(cerrarSesion)}>
+          Ahora no · salir
+        </Boton>
       </View>
     </View>
   );

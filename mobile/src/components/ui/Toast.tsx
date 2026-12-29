@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { StyleSheet, Text } from 'react-native';
-import Animated, { FadeOutDown, SlideInDown } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
-import { colores, duraciones, espacio, radios, textos } from '@/theme';
+import { colores, curvas, desplazamientos, duraciones, espacio, radios, textos } from '@/theme';
 
 type Props = {
   mensaje: string;
@@ -13,6 +13,15 @@ type Props = {
 
 /** Aviso que sube desde abajo, como en el prototipo. */
 export function Toast({ mensaje, onCerrar, duracion = 2600 }: Props) {
+  // Solo se anima la posición: si la animación se atrasa, el texto ya se lee.
+  // (Con `entering` la web lo escondía más de un segundo.)
+  const y = useSharedValue<number>(desplazamientos.toast);
+  const animado = useAnimatedStyle(() => ({ transform: [{ translateY: y.get() }] }));
+
+  useEffect(() => {
+    y.set(withTiming(0, { duration: duraciones.toast, easing: curvas.suave }));
+  }, [y]);
+
   useEffect(() => {
     const t = setTimeout(onCerrar, duracion);
     return () => clearTimeout(t);
@@ -20,9 +29,7 @@ export function Toast({ mensaje, onCerrar, duracion = 2600 }: Props) {
 
   return (
     <Animated.View
-      entering={SlideInDown.duration(duraciones.toast)}
-      exiting={FadeOutDown.duration(duraciones.toast)}
-      style={base.toast}
+      style={[base.toast, animado]}
       accessibilityRole="alert"
       accessibilityLiveRegion="polite"
     >
@@ -42,6 +49,8 @@ const base = StyleSheet.create({
     paddingHorizontal: espacio.lg,
     paddingVertical: espacio.md,
     zIndex: 10,
+    // No tapa los botones que quedan debajo.
+    pointerEvents: 'none',
   },
   texto: {
     ...textos.cuerpoFuerte,
