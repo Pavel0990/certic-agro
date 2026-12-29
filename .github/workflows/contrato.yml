@@ -1,0 +1,85 @@
+name: Pruebas de contrato
+
+# Corre las 39 pruebas de supabase/tests/contrato.sql sobre la migración real.
+# Cumple RNF-MAN-04: si fallan, no se mezcla.
+
+on:
+  push:
+    branches: [main, Pav]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  contrato:
+    name: 39 casos sobre la migración real
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: certic_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: certic_qa
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar el cliente de Postgres
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+
+      # _auth_local.sql va PRIMERO: crea el esquema auth, los roles anon y
+      # authenticated y los privilegios por defecto que la migración recorta.
+      - name: Preparar el esquema auth simulado
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/_auth_local.sql
+
+      - name: Aplicar la migración
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/migrations/0001_init.sql
+
+      - name: Aplicar los catálogos
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/seed.sql
+
+      # contrato.sql se autoverifica: aborta si los casos aprobados no son 39.
+      - name: Correr las 39 pruebas
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/contrato.sql
+
+      # El control negativo rompe T19 a propósito. Si pasara, las pruebas no
+      # estarían detectando nada: por eso aquí se invierte el resultado.
+      - name: Control negativo (debe fallar en T19)
+        run: |
+          salida=$(psql -X -v ON_ERROR_STOP=1 -v control_negativo=1 \
+            -f supabase/tests/contrato.sql 2>&1) && estado=0 || estado=$?
+          echo "$salida"
+          if [ "$estado" -eq 0 ]; then
+            echo "::error::El control negativo pasó, y debía fallar en T19. Las pruebas no están detectando el fallo."
+            exit 1
+          fi
+          if ! echo "$salida" | grep -q 'T19'; then
+            echo "::error::El control negativo falló, pero no en T19. Revisa qué se rompió antes."
+            exit 1
+          fi
+          echo "El control negativo falló en T19, como debe."
+
+      - name: Aplicar el mercado (0002 en adelante)
+        run: |
+          for f in supabase/migrations/000[2-9]_*.sql; do
+            psql -X -v ON_ERROR_STOP=1 -f "$f"
+          done
+
+      - name: Correr las 17 pruebas del mercado
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/mercado.sql

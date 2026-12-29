@@ -94,6 +94,7 @@ create table app_config (
 alter table app_config enable row level security;
 create policy app_config_leer on app_config for select to anon, authenticated using (true);
 revoke insert, update, delete on app_config from anon, authenticated;
+grant select on app_config to anon, authenticated;
 
 -- ============ Cultivos (catálogo) ============
 create table cultivos (
@@ -104,6 +105,7 @@ alter table cultivos enable row level security;
 create policy cultivos_leer on cultivos for select to authenticated using (true);
 revoke all on cultivos from anon;
 revoke insert, update, delete on cultivos from authenticated;
+grant select on cultivos to authenticated;
 
 -- ============ Tipos de labor (tabla, no enum: se agregan sin migración) ============
 create table tipos_labor (
@@ -119,6 +121,7 @@ alter table tipos_labor enable row level security;
 create policy tipos_labor_leer on tipos_labor for select to authenticated using (true);
 revoke all on tipos_labor from anon;
 revoke insert, update, delete on tipos_labor from authenticated;
+grant select on tipos_labor to authenticated;
 
 -- ============ Unidades (catálogo: cajas y kilos nunca se suman) ============
 create table unidades (
@@ -130,6 +133,7 @@ alter table unidades enable row level security;
 create policy unidades_leer on unidades for select to authenticated using (true);
 revoke all on unidades from anon;
 revoke insert, update, delete on unidades from authenticated;
+grant select on unidades to authenticated;
 
 -- ============ Fincas ============
 create table fincas (
@@ -362,6 +366,8 @@ begin
     -- Sin política de delete: solo archivado con deleted_at
     execute format('revoke all on %I from anon', t);
     execute format('revoke delete, truncate on %I from authenticated', t);
+    -- La RLS restringe las filas; el grant de tabla es necesario para PostgREST
+    execute format('grant select, insert, update on %I to authenticated', t);
     execute format('create trigger %I before update on %I for each row execute function set_updated_at()', t||'_updated_at', t);
     execute format('create trigger %I before update on %I for each row execute function impedir_reactivacion()', t||'_no_reactivar', t);
   end loop;
