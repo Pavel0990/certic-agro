@@ -245,7 +245,7 @@ th {
 }
 
 .link.wa {
-  color: #25d366;
+  color: #14733a;
   font-weight: 600;
 }
 
@@ -267,6 +267,9 @@ th {
 
 .navbtn {
   white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .navbtn {
@@ -375,42 +378,6 @@ select {
 .kpi .lbl {
   font-size: 12px;
   color: var(--gris);
-}
-
-/* Móvil: la app se usa sobre todo en el celular */
-@media (max-width: 640px) {
-  main {
-    margin: 16px auto;
-    gap: 14px;
-  }
-
-  .panel {
-    padding: 16px 14px;
-  }
-
-  /* Tablas anchas (p. ej. Ventas) no se aplastan: se desplazan en horizontal */
-  table {
-    display: block;
-    overflow-x: auto;
-    white-space: nowrap;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .selfinca {
-    max-width: none;
-  }
-
-  .topbar {
-    padding: 10px 14px;
-  }
-
-  .who {
-    display: none;
-  }
-
-  .tarjetas {
-    grid-template-columns: 1fr !important;
-  }
 }
 
 /* ============ Mercado ============ */
@@ -550,4 +517,233 @@ select {
 .chip.completado {
   background: #e9f5ee;
   color: var(--verde-osc);
+}
+
+/* ============ Prototipo ============ */
+.prototipo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 6px 6px 6px 14px;
+  background: #f4fbdc;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.card .prototipo {
+  margin-top: 20px;
+}
+
+.prototipo button {
+  background: none;
+  border: none;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--verde-osc);
+  text-decoration: underline;
+}
+
+.ejemplos {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.ejemplos h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.ejemplos button {
+  min-height: 48px;
+  padding: 0 16px;
+  text-align: left;
+  font-size: 15px;
+  font-weight: 600;
+  background: var(--lima);
+  color: var(--tinta);
+  border: none;
+  border-radius: 10px;
+}
+
+.card form .nota {
+  margin: 0 0 16px;
+}
+
+td form {
+  text-align: left;
+}
+
+.cobro {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cobro input {
+  width: 130px;
+  margin: 0;
+}
+
+.topbar-acciones {
+  display: flex;
+  gap: 8px;
+}
+
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--verde);
+  outline-offset: 2px;
+}
+
+/* Móvil: la app se usa sobre todo en el celular */
+@media (max-width: 640px) {
+  main {
+    margin: 16px auto;
+    gap: 14px;
+  }
+
+  .panel {
+    padding: 16px 14px;
+  }
+
+  /* Cada fila se vuelve una ficha: así no hay que desplazarse para ver las acciones */
+  table,
+  tbody,
+  tr {
+    display: block;
+  }
+
+  thead {
+    display: none;
+  }
+
+  tr {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--borde);
+  }
+
+  tr:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+
+  td {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 4px 0;
+    border: none;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  td::before {
+    content: attr(data-label);
+    color: var(--gris);
+    font-size: 13px;
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  td:not([data-label])::before {
+    content: none;
+  }
+
+  td.acciones {
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
+  /* Zona de toque cómoda para el dedo */
+  .link {
+    min-height: 44px;
+    padding: 0 4px;
+  }
+
+  .primary,
+  .chipf,
+  .topbar button {
+    min-height: 44px;
+  }
+
+  /* 16px evita que iPhone haga zoom al tocar un campo */
+  input,
+  select {
+    font-size: 16px;
+    min-height: 44px;
+  }
+
+  .check input {
+    min-height: 0;
+    width: 22px;
+    height: 22px;
+  }
+
+  .fila label {
+    flex-basis: 100%;
+  }
+
+  .fila .primary {
+    width: 100%;
+  }
+
+  .app {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+
+  .tabsnav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    margin: 0;
+    max-width: none;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+    background: #fff;
+    border-top: 1px solid var(--borde);
+    gap: 0;
+  }
+
+  .tabsnav .navbtn {
+    flex: 1;
+    min-width: 0;
+    min-height: 56px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    padding: 4px 0;
+    font-size: 11px;
+    border: none;
+    border-radius: 12px;
+  }
+
+  .tabsnav .navbtn.activo {
+    background: var(--lima);
+    color: var(--tinta);
+  }
+
+  .selfinca {
+    max-width: none;
+  }
+
+  .topbar {
+    padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+  }
+
+  .card {
+    margin: 16px;
+  }
+
+  .who {
+    display: none;
+  }
+
+  .tarjetas {
+    grid-template-columns: 1fr !important;
+  }
 }

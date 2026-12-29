@@ -1,7 +1,14 @@
+import { hoyRD, sumarDias } from './fechas'
 import { supabase } from './supabase'
 import { validarTarea } from './validacion'
 
 export type EstadoTarea = 'pendiente' | 'en_proceso' | 'hecha'
+
+export const ESTADOS_TAREA: Record<EstadoTarea, string> = {
+  pendiente: 'Pendiente',
+  en_proceso: 'En proceso',
+  hecha: 'Hecha',
+}
 
 export interface Tarea {
   id: string
@@ -21,16 +28,6 @@ export interface Tarea {
 
 const COLS =
   'id, finca_id, lote_id, tipo_labor_id, titulo, descripcion, fecha_programada, estado, recurrencia_dias, serie_id, completada_at, tipos_labor(nombre)'
-
-function sumarDias(iso: string, dias: number): string {
-  const d = new Date(iso + 'T00:00:00Z')
-  d.setUTCDate(d.getUTCDate() + dias)
-  return d.toISOString().slice(0, 10)
-}
-
-function hoyISO(): string {
-  return new Date().toISOString().slice(0, 10)
-}
 
 async function uidActual(): Promise<string> {
   const { data, error } = await supabase.auth.getUser()
@@ -101,7 +98,7 @@ export async function completarTarea(t: Tarea): Promise<void> {
       tipo_labor_id: t.tipo_labor_id,
       titulo: t.titulo,
       descripcion: t.descripcion,
-      fecha_programada: sumarDias(hoyISO(), t.recurrencia_dias),
+      fecha_programada: sumarDias(hoyRD(), t.recurrencia_dias),
       recurrencia_dias: t.recurrencia_dias,
       serie_id: serie,
       estado: 'pendiente' as const,

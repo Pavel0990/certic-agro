@@ -120,7 +120,8 @@ export async function listarPublicaciones(filtro?: {
     .order('created_at', { ascending: false })
   if (filtro?.tipo) q = q.eq('tipo', filtro.tipo)
   if (filtro?.texto && filtro.texto.trim()) {
-    const t = `%${filtro.texto.trim()}%`
+    // Comas y paréntesis son sintaxis del filtro de PostgREST: rompen la consulta.
+    const t = `%${filtro.texto.replace(/[,()"\\%]/g, ' ').trim()}%`
     q = q.or(`titulo.ilike.${t},descripcion.ilike.${t},categoria.ilike.${t}`)
   }
   const { data, error } = await q

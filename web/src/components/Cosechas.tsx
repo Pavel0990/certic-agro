@@ -3,10 +3,8 @@ import { crearCosecha, listarCosechas, type Cosecha } from '../lib/cosechas'
 import { listarUnidades, type Unidad } from '../lib/catalogos'
 import { listarLotes, nombreDeLote, type Lote } from '../lib/lotes'
 import { mensajeError } from '../lib/errores'
-
-function hoyISO() {
-  return new Date().toISOString().slice(0, 10)
-}
+import { hoyRD } from '../lib/fechas'
+import { quitarRegistro } from '../lib/registros'
 
 export function Cosechas({ fincaId }: { fincaId: string }) {
   const [unidades, setUnidades] = useState<Unidad[]>([])
@@ -18,7 +16,7 @@ export function Cosechas({ fincaId }: { fincaId: string }) {
   const [cantidad, setCantidad] = useState('')
   const [unidadId, setUnidadId] = useState('')
   const [loteId, setLoteId] = useState('')
-  const [fecha, setFecha] = useState(hoyISO())
+  const [fecha, setFecha] = useState(hoyRD())
   const [cinta, setCinta] = useState('')
   const [guardando, setGuardando] = useState(false)
 
@@ -70,6 +68,17 @@ export function Cosechas({ fincaId }: { fincaId: string }) {
       setError(mensajeError(err))
     } finally {
       setGuardando(false)
+    }
+  }
+
+  async function onQuitar(c: Cosecha) {
+    if (!confirm(`¿Quitar la cosecha del ${c.fecha}?`)) return
+    setError(null)
+    try {
+      await quitarRegistro('cosechas', c.id, c.revision)
+      await cargar()
+    } catch (err) {
+      setError(mensajeError(err))
     }
   }
 
@@ -142,16 +151,22 @@ export function Cosechas({ fincaId }: { fincaId: string }) {
                 <th>Cantidad</th>
                 <th>Unidad</th>
                 <th>Cinta</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               {cosechas.map((c) => (
                 <tr key={c.id}>
-                  <td>{c.fecha}</td>
-                  <td>{nombreDeLote(lotes, c.lote_id)}</td>
-                  <td>{c.cantidad}</td>
-                  <td>{nombreUnidad(c.unidad_id)}</td>
-                  <td>{c.cinta ?? '—'}</td>
+                  <td data-label="Fecha">{c.fecha}</td>
+                  <td data-label="Lote">{nombreDeLote(lotes, c.lote_id)}</td>
+                  <td data-label="Cantidad">{c.cantidad}</td>
+                  <td data-label="Unidad">{nombreUnidad(c.unidad_id)}</td>
+                  <td data-label="Cinta">{c.cinta ?? '—'}</td>
+                  <td className="acciones">
+                    <button type="button" className="link" onClick={() => onQuitar(c)}>
+                      Quitar
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

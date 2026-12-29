@@ -61,17 +61,17 @@ export function AdminLogistica() {
           <tbody>
             {items.map((l) => (
               <tr key={l.id}>
-                <td>{l.mercado_pedidos?.mercado_publicaciones?.titulo ?? '—'}</td>
-                <td>{l.mercado_pedidos?.cantidad ?? '—'}</td>
-                <td>
+                <td data-label="Publicación">{l.mercado_pedidos?.mercado_publicaciones?.titulo ?? '—'}</td>
+                <td data-label="Cant.">{l.mercado_pedidos?.cantidad ?? '—'}</td>
+                <td data-label="Origen → Destino">
                   {l.origen} → {l.destino}
                   {l.notas ? ` · ${l.notas}` : ''}
                 </td>
-                <td>
+                <td data-label="Estado">
                   <span className={`chip ${l.estado}`}>{ESTADOS_LOGISTICA[l.estado]}</span>
                 </td>
-                <td>{rd(l.costo_estimado)}</td>
-                <td>{l.mercado_pedidos?.mercado_publicaciones?.contacto_whatsapp ?? '—'}</td>
+                <td data-label="Costo">{rd(l.costo_estimado)}</td>
+                <td data-label="Contacto">{l.mercado_pedidos?.mercado_publicaciones?.contacto_whatsapp ?? '—'}</td>
                 <td className="acciones">
                   {editando === l.id ? (
                     <FormCotizar

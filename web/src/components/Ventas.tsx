@@ -4,6 +4,7 @@ import {
   listarVentas,
   origenVenta,
   porCobrar,
+  registrarCobro,
   totalPorCobrar,
   totalVendido,
   type Venta,
@@ -11,10 +12,8 @@ import {
 import { etiquetaCosecha, listarCosechas, type Cosecha } from '../lib/cosechas'
 import { listarUnidades, type Unidad } from '../lib/catalogos'
 import { mensajeError } from '../lib/errores'
-
-function hoyISO() {
-  return new Date().toISOString().slice(0, 10)
-}
+import { hoyRD } from '../lib/fechas'
+import { quitarRegistro } from '../lib/registros'
 
 function rd(n: number) {
   return 'RD$ ' + Number(n).toLocaleString('es-DO')
@@ -31,10 +30,13 @@ export function Ventas({ fincaId }: { fincaId: string }) {
   const [cantidad, setCantidad] = useState('')
   const [unidadId, setUnidadId] = useState('')
   const [precio, setPrecio] = useState('')
-  const [fecha, setFecha] = useState(hoyISO())
+  const [fecha, setFecha] = useState(hoyRD())
   const [cobrado, setCobrado] = useState('0')
   const [cosechaId, setCosechaId] = useState('')
   const [guardando, setGuardando] = useState(false)
+
+  const [cobrando, setCobrando] = useState<string | null>(null) // venta con el cobro abierto
+  const [montoCobro, setMontoCobro] = useState('')
 
   async function cargar() {
     setError(null)
@@ -78,7 +80,7 @@ export function Ventas({ fincaId }: { fincaId: string }) {
         precioUnitario: Number(precio),
         fecha,
         montoCobrado,
-        fechaUltimoCobro: montoCobrado > 0 ? hoyISO() : null,
+        fechaUltimoCobro: montoCobrado > 0 ? hoyRD() : null,
         cosechaId: cosechaId || null,
       })
       setComprador('')
@@ -91,6 +93,29 @@ export function Ventas({ fincaId }: { fincaId: string }) {
       setError(mensajeError(err))
     } finally {
       setGuardando(false)
+    }
+  }
+
+  async function onCobrar(e: FormEvent, v: Venta) {
+    e.preventDefault()
+    setError(null)
+    try {
+      await registrarCobro(v, Number(montoCobro), hoyRD())
+      setCobrando(null)
+      await cargar()
+    } catch (err) {
+      setError(mensajeError(err))
+    }
+  }
+
+  async function onQuitar(v: Venta) {
+    if (!confirm(`¿Quitar la venta a ${v.comprador}?`)) return
+    setError(null)
+    try {
+      await quitarRegistro('ventas', v.id, v.revision)
+      await cargar()
+    } catch (err) {
+      setError(mensajeError(err))
     }
   }
 
@@ -177,7 +202,7 @@ export function Ventas({ fincaId }: { fincaId: string }) {
           </button>
         </form>
         <p className="nota">
-          El total se calcula en el servidor (cantidad × precio). El cobro no puede superarlo.
+          El total es cantidad × precio. Si queda dinero pendiente, cóbralo luego desde la lista.
           Enlazar la cosecha deja la trazabilidad de lo vendido.
         </p>
       </section>
@@ -202,20 +227,60 @@ export function Ventas({ fincaId }: { fincaId: string }) {
                 <th>Total</th>
                 <th>Cobrado</th>
                 <th>Por cobrar</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               {ventas.map((v) => (
                 <tr key={v.id}>
-                  <td>{v.fecha}</td>
-                  <td>{v.comprador}</td>
-                  <td>
+                  <td data-label="Fecha">{v.fecha}</td>
+                  <td data-label="Comprador">{v.comprador}</td>
+                  <td data-label="Cant.">
                     {v.cantidad} {nombreUnidad(v.unidad_id)}
                   </td>
-                  <td>{origenVenta(v)}</td>
-                  <td>{rd(v.total)}</td>
-                  <td>{rd(v.monto_cobrado)}</td>
-                  <td>{rd(porCobrar(v))}</td>
+                  <td data-label="Origen (cosecha)">{origenVenta(v)}</td>
+                  <td data-label="Total">{rd(v.total)}</td>
+                  <td data-label="Cobrado">{rd(v.monto_cobrado)}</td>
+                  <td data-label="Por cobrar">{rd(porCobrar(v))}</td>
+                  <td className="acciones">
+                    {cobrando === v.id ? (
+                      <form className="cobro" onSubmit={(e) => onCobrar(e, v)}>
+                        <input
+                          type="number"
+                          min="0.01"
+                          max={porCobrar(v)}
+                          step="0.01"
+                          required
+                          autoFocus
+                          aria-label="Monto que te pagaron (RD$)"
+                          value={montoCobro}
+                          onChange={(e) => setMontoCobro(e.target.value)}
+                        />
+                        <button type="submit" className="primary">
+                          Guardar cobro
+                        </button>
+                        <button type="button" className="link" onClick={() => setCobrando(null)}>
+                          Cancelar
+                        </button>
+                      </form>
+                    ) : (
+                      porCobrar(v) > 0 && (
+                        <button
+                          type="button"
+                          className="link ok"
+                          onClick={() => {
+                            setMontoCobro(String(porCobrar(v)))
+                            setCobrando(v.id)
+                          }}
+                        >
+                          Cobrar
+                        </button>
+                      )
+                    )}
+                    <button type="button" className="link" onClick={() => onQuitar(v)}>
+                      Quitar
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

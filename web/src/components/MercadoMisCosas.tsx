@@ -101,10 +101,10 @@ export function MercadoMisCosas({ recargarSenal }: { recargarSenal: number }) {
             <tbody>
               {pubs.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.titulo}</td>
-                  <td>{etiquetaTipo(p.tipo)}</td>
-                  <td>{formatoPrecio(p)}</td>
-                  <td>
+                  <td data-label="Título">{p.titulo}</td>
+                  <td data-label="Tipo">{etiquetaTipo(p.tipo)}</td>
+                  <td data-label="Precio">{formatoPrecio(p)}</td>
+                  <td data-label="Estado">
                     <span className={`chip ${p.estado}`}>{p.estado}</span>
                   </td>
                   <td className="acciones">
@@ -155,12 +155,12 @@ export function MercadoMisCosas({ recargarSenal }: { recargarSenal: number }) {
                 const log = logisticaDePedido(p.id)
                 return (
                   <tr key={p.id}>
-                    <td>{p.mercado_publicaciones?.titulo ?? '—'}</td>
-                    <td>{p.cantidad}</td>
-                    <td>
+                    <td data-label="Publicación">{p.mercado_publicaciones?.titulo ?? '—'}</td>
+                    <td data-label="Cant.">{p.cantidad}</td>
+                    <td data-label="Estado">
                       <span className={`chip ${p.estado}`}>{ESTADOS_PEDIDO[p.estado]}</span>
                     </td>
-                    <td>
+                    <td data-label="Logística">
                       {log
                         ? `${ESTADOS_LOGISTICA[log.estado]}${
                             log.costo_estimado != null
@@ -208,10 +208,10 @@ export function MercadoMisCosas({ recargarSenal }: { recargarSenal: number }) {
             <tbody>
               {comoVendedor.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.mercado_publicaciones?.titulo ?? '—'}</td>
-                  <td>{p.cantidad}</td>
-                  <td>{p.mensaje ?? '—'}</td>
-                  <td>
+                  <td data-label="Publicación">{p.mercado_publicaciones?.titulo ?? '—'}</td>
+                  <td data-label="Cant.">{p.cantidad}</td>
+                  <td data-label="Mensaje">{p.mensaje ?? '—'}</td>
+                  <td data-label="Estado">
                     <span className={`chip ${p.estado}`}>{ESTADOS_PEDIDO[p.estado]}</span>
                   </td>
                   <td className="acciones">

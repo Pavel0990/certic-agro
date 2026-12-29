@@ -5,14 +5,33 @@ Es el primer frontend *con código fuente real* del proyecto: el `CERTIC AGRO �
 de la raíz es un prototipo compilado (bundle), aquí reconstruimos la app sobre el
 esquema real de `supabase/`.
 
-> Nota: la arquitectura final documentada es móvil (Expo + React Native + PowerSync, offline-first).
-> Este frontend web es un MVP / banco de pruebas para validar el backend y los flujos de punta a punta.
+> Por ahora esta web es **la app del prototipo**; `mobile/` queda en pausa.
 
-## Puesta en marcha
+## Modo prototipo (sin servidor)
+
+```
+npm install
+npm run dev
+```
+
+Sin `.env`, la app guarda todo en el navegador (`src/lib/local/`) y ofrece tres cuentas
+de ejemplo: productor, comprador y equipo Certic. Límites de este modo:
+
+- Los datos no salen de ese navegador: dos teléfonos no comparten el mercado.
+- No hay contraseñas ni seguridad real; no uses datos delicados.
+- Al compartir una labor va solo el texto, porque el enlace público necesita servidor.
+
+Al poner las claves de Supabase, la app usa el servidor y estos datos no se migran.
+
+**Instalar como app:** `npm run build && npm run preview`. Funciona en `localhost` o en un
+sitio con `https`; por la red local (`http://192.168…`) abre, pero no se instala.
+
+## Con Supabase
 
 1. Crea un proyecto gratis en [supabase.com](https://supabase.com).
 2. En el **SQL Editor** ejecuta, en orden:
    - `../supabase/migrations/0001_init.sql` (tablas, RLS, triggers, PostGIS)
+   - `../supabase/migrations/0002_marketplace.sql` y `0003_admin.sql` (mercado y envíos)
    - `../supabase/seed.sql` (catálogos: cultivos, tipos de labor, unidades)
 3. Para desarrollo, desactiva *Authentication → Providers → Email → "Confirm email"*
    (así el login funciona al instante, sin correo de confirmación).

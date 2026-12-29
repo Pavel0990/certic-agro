@@ -1,6 +1,6 @@
 import { supabase } from './supabase'
 import { etiquetaCosecha } from './cosechas'
-import { validarVenta } from './validacion'
+import { redondearDinero, validarVenta } from './validacion'
 
 /** Datos mínimos de la cosecha enlazada, embebidos desde PostgREST. */
 export interface CosechaEnlazada {
@@ -83,6 +83,21 @@ export async function crearVenta(params: {
   if (error) throw error
 }
 
+/** Suma un cobro a una venta que quedó debiendo. */
+export async function registrarCobro(v: Venta, monto: number, fecha: string): Promise<void> {
+  if (!Number.isFinite(monto) || monto <= 0) throw new Error('El cobro debe ser mayor que 0')
+  if (monto > porCobrar(v)) throw new Error('El cobro no puede superar lo que falta por cobrar')
+  const { error } = await supabase
+    .from('ventas')
+    .update({
+      monto_cobrado: redondearDinero(Number(v.monto_cobrado) + monto),
+      fecha_ultimo_cobro: fecha,
+      revision: v.revision + 1,
+    })
+    .eq('id', v.id)
+  if (error) throw error
+}
+
 /** Texto de trazabilidad de la cosecha enlazada a una venta, o '—' si no hay. */
 export function origenVenta(v: Pick<Venta, 'cosechas'>): string {
   return v.cosechas ? etiquetaCosecha(v.cosechas) : '—'
@@ -90,7 +105,7 @@ export function origenVenta(v: Pick<Venta, 'cosechas'>): string {
 
 /** Lo que falta por cobrar de una venta (total - cobrado). */
 export function porCobrar(v: Pick<Venta, 'total' | 'monto_cobrado'>): number {
-  return Number(v.total) - Number(v.monto_cobrado)
+  return redondearDinero(Number(v.total) - Number(v.monto_cobrado))
 }
 
 export function totalVendido(ventas: Venta[]): number {

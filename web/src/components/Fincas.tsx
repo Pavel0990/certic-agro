@@ -71,7 +71,7 @@ export function Fincas({
           </button>
         </form>
         <p className="nota">
-          Finca declarada (sin mapa). El servidor calcula el área en m² por trigger.
+          Una tarea son 628.86 m². El área en m² se calcula sola.
         </p>
       </section>
 
@@ -94,10 +94,10 @@ export function Fincas({
             <tbody>
               {fincas.map((f) => (
                 <tr key={f.id}>
-                  <td>{f.nombre}</td>
-                  <td>{f.area_declarada_tareas ?? '—'}</td>
-                  <td>{f.area_m2}</td>
-                  <td>{new Date(f.created_at).toLocaleDateString()}</td>
+                  <td data-label="Nombre">{f.nombre}</td>
+                  <td data-label="Tareas">{f.area_declarada_tareas ?? '—'}</td>
+                  <td data-label="m²">{f.area_m2}</td>
+                  <td data-label="Creada">{new Date(f.created_at).toLocaleDateString()}</td>
                   <td>
                     <button type="button" className="link" onClick={() => onArchivar(f)}>
                       Archivar

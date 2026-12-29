@@ -16,6 +16,11 @@ export const CATEGORIAS_COSTO = [
 ] as const
 export type CategoriaCosto = (typeof CATEGORIAS_COSTO)[number]
 
+/** A centavos, para que 4.35 × 100 dé 435 y no 434.99999999999994. */
+export function redondearDinero(n: number): number {
+  return Math.round(n * 100 + 1e-6) / 100
+}
+
 function resultado(errores: string[]): Resultado {
   return { ok: errores.length === 0, errores }
 }
@@ -111,7 +116,7 @@ export function validarVenta(input: {
     e.push('El precio unitario no puede ser negativo')
   if (!esFechaISOValida(input.fecha)) e.push('La fecha de la venta no es válida')
 
-  const total = (input.cantidad || 0) * (input.precioUnitario || 0)
+  const total = redondearDinero((input.cantidad || 0) * (input.precioUnitario || 0))
   if (!Number.isFinite(input.montoCobrado) || input.montoCobrado < 0)
     e.push('El monto cobrado no puede ser negativo')
   else if (input.montoCobrado > total)

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { listarTiposLabor, type TipoLabor } from '../lib/catalogos'
 import {
+  ESTADOS_TAREA,
   completarTarea,
   crearTarea,
   emitirEnlaceTarea,
@@ -9,12 +10,10 @@ import {
 } from '../lib/tareas'
 import { listarLotes, nombreDeLote, type Lote } from '../lib/lotes'
 import { mensajeError } from '../lib/errores'
+import { hoyRD } from '../lib/fechas'
+import { quitarRegistro } from '../lib/registros'
 import { enlaceWhatsApp, mensajeWhatsAppTarea } from '../lib/compartir'
 import { urlVistaPublica } from '../lib/publico'
-
-function hoyISO() {
-  return new Date().toISOString().slice(0, 10)
-}
 
 export function Agenda({ fincaId, fincaNombre }: { fincaId: string; fincaNombre?: string }) {
   const [tipos, setTipos] = useState<TipoLabor[]>([])
@@ -26,7 +25,7 @@ export function Agenda({ fincaId, fincaNombre }: { fincaId: string; fincaNombre?
   const [tipoLaborId, setTipoLaborId] = useState('')
   const [loteId, setLoteId] = useState('')
   const [titulo, setTitulo] = useState('')
-  const [fecha, setFecha] = useState(hoyISO())
+  const [fecha, setFecha] = useState(hoyRD())
   const [recurrente, setRecurrente] = useState(false)
   const [recurrenciaDias, setRecurrenciaDias] = useState('7')
   const [guardando, setGuardando] = useState(false)
@@ -81,6 +80,17 @@ export function Agenda({ fincaId, fincaNombre }: { fincaId: string; fincaNombre?
     setError(null)
     try {
       await completarTarea(t)
+      await cargar()
+    } catch (err) {
+      setError(mensajeError(err))
+    }
+  }
+
+  async function onQuitar(t: Tarea) {
+    if (!confirm(`¿Quitar la labor "${t.titulo}"?`)) return
+    setError(null)
+    try {
+      await quitarRegistro('tareas', t.id)
       await cargar()
     } catch (err) {
       setError(mensajeError(err))
@@ -196,15 +206,15 @@ export function Agenda({ fincaId, fincaNombre }: { fincaId: string; fincaNombre?
             <tbody>
               {tareas.map((t) => (
                 <tr key={t.id}>
-                  <td>{t.fecha_programada}</td>
-                  <td>{t.tipos_labor?.nombre ?? '—'}</td>
-                  <td>{nombreDeLote(lotes, t.lote_id)}</td>
-                  <td>
+                  <td data-label="Fecha">{t.fecha_programada}</td>
+                  <td data-label="Labor">{t.tipos_labor?.nombre ?? '—'}</td>
+                  <td data-label="Lote">{nombreDeLote(lotes, t.lote_id)}</td>
+                  <td data-label="Título">
                     {t.titulo}
                     {t.recurrencia_dias ? ` 🔁${t.recurrencia_dias}d` : ''}
                   </td>
-                  <td>
-                    <span className={`chip ${t.estado}`}>{t.estado}</span>
+                  <td data-label="Estado">
+                    <span className={`chip ${t.estado}`}>{ESTADOS_TAREA[t.estado]}</span>
                   </td>
                   <td className="acciones">
                     {t.estado !== 'hecha' && (
@@ -219,6 +229,9 @@ export function Agenda({ fincaId, fincaNombre }: { fincaId: string; fincaNombre?
                       title="Compartir esta labor por WhatsApp"
                     >
                       WhatsApp
+                    </button>
+                    <button type="button" className="link" onClick={() => onQuitar(t)}>
+                      Quitar
                     </button>
                   </td>
                 </tr>

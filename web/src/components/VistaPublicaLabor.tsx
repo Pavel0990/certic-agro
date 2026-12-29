@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { ESTADOS_TAREA, type EstadoTarea } from '../lib/tareas'
 import { cargarLaborPublica, tokenDesdeHash, type ResultadoPublico } from '../lib/publico'
 
 /**
@@ -52,7 +53,7 @@ export function VistaPublicaLabor() {
           <dd>{res.labor.fecha_programada}</dd>
           <dt>Estado</dt>
           <dd>
-            <span className={`chip ${res.labor.estado}`}>{res.labor.estado}</span>
+            <span className={`chip ${res.labor.estado}`}>{ESTADOS_TAREA[res.labor.estado as EstadoTarea] ?? res.labor.estado}</span>
           </dd>
           {res.labor.instrucciones && (
             <>

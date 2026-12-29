@@ -1,5 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { supabase } from '../lib/supabase'
+import { mensajeError } from '../lib/errores'
+import { CUENTAS_EJEMPLO } from '../lib/local/datos'
+import { modoPrototipo, supabase } from '../lib/supabase'
+import { AvisoPrototipo } from './AvisoPrototipo'
 
 /**
  * Login de DESARROLLO (email + contraseña).
@@ -39,16 +42,33 @@ export function Login() {
         if (error) throw error
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err))
+      setError(mensajeError(err))
     } finally {
       setCargando(false)
     }
   }
 
+  async function probar(cuenta: string) {
+    setError(null)
+    const { error } = await supabase.auth.signInWithPassword({ email: cuenta, password: '' })
+    if (error) setError(mensajeError(error))
+  }
+
   return (
     <div className="card">
       <h1>CERTIC AGRO</h1>
-      <p className="sub">Acceso de desarrollo</p>
+      <p className="sub">Tu finca, tus cuentas y el mercado</p>
+
+      {modoPrototipo && (
+        <section className="ejemplos">
+          <h2>Probar con una cuenta de ejemplo</h2>
+          {CUENTAS_EJEMPLO.map((c) => (
+            <button key={c.id} type="button" onClick={() => void probar(c.email)}>
+              {c.nombre}
+            </button>
+          ))}
+        </section>
+      )}
 
       <div className="tabs">
         <button
@@ -89,17 +109,21 @@ export function Login() {
             required
           />
         </label>
-        <label>
-          Contraseña
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="mínimo 6 caracteres"
-            minLength={6}
-            required
-          />
-        </label>
+        {modoPrototipo ? (
+          <p className="nota">El prototipo no pide contraseña ni envía tu correo a ningún lado.</p>
+        ) : (
+          <label>
+            Contraseña
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="mínimo 6 caracteres"
+              minLength={6}
+              required
+            />
+          </label>
+        )}
 
         {error && <p className="error">{error}</p>}
         {aviso && <p className="aviso">{aviso}</p>}
@@ -108,6 +132,7 @@ export function Login() {
           {cargando ? 'Procesando…' : modo === 'crear' ? 'Crear cuenta' : 'Entrar'}
         </button>
       </form>
+      {modoPrototipo && <AvisoPrototipo />}
     </div>
   )
 }

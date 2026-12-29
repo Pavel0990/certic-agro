@@ -3,6 +3,8 @@ import { crearCosto, listarCostos, totalCostos, type Costo } from '../lib/costos
 import { listarLotes, nombreDeLote, type Lote } from '../lib/lotes'
 import { CATEGORIAS_COSTO } from '../lib/validacion'
 import { mensajeError } from '../lib/errores'
+import { hoyRD } from '../lib/fechas'
+import { quitarRegistro } from '../lib/registros'
 
 const ETIQUETA: Record<string, string> = {
   insumo: 'Insumo',
@@ -10,10 +12,6 @@ const ETIQUETA: Record<string, string> = {
   transporte: 'Transporte',
   maquinaria: 'Maquinaria',
   otro: 'Otro',
-}
-
-function hoyISO() {
-  return new Date().toISOString().slice(0, 10)
 }
 
 export function Costos({ fincaId }: { fincaId: string }) {
@@ -25,7 +23,7 @@ export function Costos({ fincaId }: { fincaId: string }) {
   const [categoria, setCategoria] = useState<string>('insumo')
   const [loteId, setLoteId] = useState('')
   const [monto, setMonto] = useState('')
-  const [fecha, setFecha] = useState(hoyISO())
+  const [fecha, setFecha] = useState(hoyRD())
   const [descripcion, setDescripcion] = useState('')
   const [guardando, setGuardando] = useState(false)
 
@@ -68,6 +66,17 @@ export function Costos({ fincaId }: { fincaId: string }) {
       setError(mensajeError(err))
     } finally {
       setGuardando(false)
+    }
+  }
+
+  async function onQuitar(c: Costo) {
+    if (!confirm(`¿Quitar este gasto de RD$ ${c.monto}?`)) return
+    setError(null)
+    try {
+      await quitarRegistro('costos', c.id, c.revision)
+      await cargar()
+    } catch (err) {
+      setError(mensajeError(err))
     }
   }
 
@@ -144,16 +153,22 @@ export function Costos({ fincaId }: { fincaId: string }) {
                 <th>Lote</th>
                 <th>Descripción</th>
                 <th>Monto</th>
+                <th></th>
               </tr>
             </thead>
             <tbody>
               {costos.map((c) => (
                 <tr key={c.id}>
-                  <td>{c.fecha}</td>
-                  <td>{ETIQUETA[c.categoria] ?? c.categoria}</td>
-                  <td>{nombreDeLote(lotes, c.lote_id)}</td>
-                  <td>{c.descripcion ?? '—'}</td>
-                  <td>RD$ {Number(c.monto).toLocaleString('es-DO')}</td>
+                  <td data-label="Fecha">{c.fecha}</td>
+                  <td data-label="Categoría">{ETIQUETA[c.categoria] ?? c.categoria}</td>
+                  <td data-label="Lote">{nombreDeLote(lotes, c.lote_id)}</td>
+                  <td data-label="Descripción">{c.descripcion ?? '—'}</td>
+                  <td data-label="Monto">RD$ {Number(c.monto).toLocaleString('es-DO')}</td>
+                  <td className="acciones">
+                    <button type="button" className="link" onClick={() => onQuitar(c)}>
+                      Quitar
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>

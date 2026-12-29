@@ -1,12 +1,13 @@
 :root {
-  --verde: #1f7a43;
-  --verde-osc: #145c31;
-  --tinta: #1a241d;
-  --gris: #667085;
-  --borde: #e2e6e3;
-  --fondo: #f4f6f4;
+  --verde: #1e6b3f;
+  --verde-osc: #14502e;
+  --tinta: #111111;
+  --gris: #5b625d;
+  --borde: #dcdedb;
+  --fondo: #eeeeec;
+  --lima: #c9f05b;
   --rojo: #b42318;
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
   color: var(--tinta);
 }
 
@@ -20,6 +21,12 @@ body,
   margin: 0;
   padding: 0;
   min-height: 100vh;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
 }
 
 body {

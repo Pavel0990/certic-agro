@@ -110,9 +110,9 @@ export function Lotes({ fincaId }: { fincaId: string }) {
             <tbody>
               {lotes.map((l) => (
                 <tr key={l.id}>
-                  <td>{l.nombre}</td>
-                  <td>{l.area_declarada_tareas ?? '—'}</td>
-                  <td>{l.area_m2}</td>
+                  <td data-label="Nombre">{l.nombre}</td>
+                  <td data-label="Tareas">{l.area_declarada_tareas ?? '—'}</td>
+                  <td data-label="m²">{l.area_m2}</td>
                   <td>
                     <button type="button" className="link" onClick={() => onArchivar(l)}>
                       Archivar
