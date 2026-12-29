@@ -1,11 +1,7 @@
-# CERTIC AGRO · Frontend web (rama `Veneno`)
+# CERTIC AGRO · Web app
 
-Frontend web (Vite + React + TypeScript) conectado a **Supabase** con `supabase-js`.
-Es el primer frontend *con código fuente real* del proyecto: el `CERTIC AGRO — UI App.html`
-de la raíz es un prototipo compilado (bundle), aquí reconstruimos la app sobre el
-esquema real de `supabase/`.
-
-> Por ahora esta web es **la app del prototipo**; `mobile/` queda en pausa.
+La app del prototipo: Vite + React + TypeScript, instalable en el teléfono. Usa el diseño de
+`diseno/` y el esquema de `supabase/`. `mobile/` queda en pausa.
 
 ## Modo prototipo (sin servidor)
 
@@ -19,6 +15,7 @@ de ejemplo: productor, comprador y equipo Certic. Límites de este modo:
 
 - Los datos no salen de ese navegador: dos teléfonos no comparten el mercado.
 - No hay contraseñas ni seguridad real; no uses datos delicados.
+- Los datos de ejemplo son inventados. *Perfil → Borrar todo* los deja como al inicio.
 - Al compartir una labor va solo el texto, porque el enlace público necesita servidor.
 
 Al poner las claves de Supabase, la app usa el servidor y estos datos no se migran.
@@ -31,7 +28,9 @@ sitio con `https`; por la red local (`http://192.168…`) abre, pero no se insta
 1. Crea un proyecto gratis en [supabase.com](https://supabase.com).
 2. En el **SQL Editor** ejecuta, en orden:
    - `../supabase/migrations/0001_init.sql` (tablas, RLS, triggers, PostGIS)
-   - `../supabase/migrations/0002_marketplace.sql` y `0003_admin.sql` (mercado y envíos)
+   - `../supabase/migrations/0002_marketplace.sql` (publicaciones, pedidos, logística)
+   - `../supabase/migrations/0003_admin.sql` (panel de envíos)
+   - `../supabase/migrations/0004_mercado_seguro.sql` (permisos finos del mercado)
    - `../supabase/seed.sql` (catálogos: cultivos, tipos de labor, unidades)
 3. Para desarrollo, desactiva *Authentication → Providers → Email → "Confirm email"*
    (así el login funciona al instante, sin correo de confirmación).
@@ -60,28 +59,16 @@ sitio con `https`; por la red local (`http://192.168…`) abre, pero no se insta
 
 ```
 src/
+  App.tsx         Decide entre la vista pública, la entrada y la app con sesión
+  pantallas/      Una por ruta (#/agenda, #/finanzas, #/mercado…); App.tsx las reparte
+  ui/             Piezas compartidas: Pantalla, Boton, Campos, Navegacion, TarjetaLabor…
   lib/
-    supabase.ts     Cliente único (lee credenciales del .env)
-    types.ts        Tipos alineados con el esquema SQL
-    validacion.ts   Validación pura (refleja los CHECK del esquema)
-    errores.ts      Traduce errores de Postgres/RLS a español
-    fincas.ts       Datos: fincas (crear declarada, listar, archivar)
-    catalogos.ts    Datos: cultivos, tipos_labor, unidades (solo lectura)
-    tareas.ts       Datos: agenda (crear, listar, completar con recurrencia)
-    costos.ts       Datos: gastos (crear, listar, total)
-    cosechas.ts     Datos: cosechas (crear, listar)
-    ventas.ts       Datos: ventas + cobro parcial (por cobrar, totales)
-    resumen.ts      Agregado puro para el resumen de la finca
-    __tests__/      Pruebas Vitest
-  components/
-    Login.tsx       Acceso de desarrollo (email + contraseña)
-    Inicio.tsx      Shell: pestañas + selector de finca
-    Fincas.tsx      Crear / listar / archivar fincas
-    Agenda.tsx      Labores por finca (tipo, fecha, recurrencia, "marcar hecha", compartir por WhatsApp)
-    Costos.tsx      Gastos por finca con total
-    Cosechas.tsx    Cosechas por finca (cantidad, unidad, cinta)
-    Ventas.tsx      Ventas con cobro parcial, "por cobrar" y cosecha de origen
-    Resumen.tsx     KPIs: pendientes, gastos, vendido, por cobrar, balance
+    supabase.ts   Cliente único: el servidor o, sin claves, el prototipo local
+    local/        Prototipo local: datos de ejemplo y las mismas reglas del SQL
+    datos.ts      Contexto con las fincas y sus registros
+    reglas.ts     Cálculos y textos puros (resumen semanal, montos, fechas)
+    escritura.ts  Guardar desde los formularios, con sus validaciones
+    <tabla>.ts    Lectura y escritura de cada tabla
 ```
 
 ## Modelo de seguridad
@@ -99,28 +86,14 @@ src/
 
 ## Pruebas
 
-**Frontend (este proyecto):** `npm test` — 65 pruebas que cubren validación (fincas,
-tareas, costos, cosechas, ventas con límite de cobro, publicaciones/pedidos del mercado),
-mapeo de errores, cálculos de ventas y resumen, trazabilidad venta↔cosecha, compartir por
-WhatsApp, rutas/token de la vista pública, formato de precios y logística, y el guardia de
-seguridad (sin `service_role` ni JWT embebidos). No requieren backend: usan lógica pura.
+- **Web:** `npm test`. Usa el prototipo local, no necesita servidor.
+- **Base de datos:** `../supabase/tests/contrato.sql` (39 casos) y `mercado.sql` (17 casos).
+  Corren en GitHub Actions (`contrato.yml`) o con `psql` sobre Postgres + PostGIS.
 
-**Backend (esquema):** `../supabase/tests/contrato.sql` es un contrato de ~280 líneas que
-verifica, entre otros: aislamiento entre productores (un productor no ve/toca datos de otro),
-que el productor no puede cambiarse el `rol` ni `verificado`, los conflictos de concurrencia,
-los límites de cobro parcial y la protección de registros archivados. Requiere Postgres +
-PostGIS; se puede correr pegándolo en el SQL Editor de Supabase o con `psql` contra la base.
+## Pendiente
 
-## Pendiente (próximos incrementos)
+- Entrada con **teléfono + PIN**; hoy es correo y contraseña.
+- Trabajar sin señal **conectado al servidor** (hoy solo el prototipo local funciona sin señal).
+- `VITE_WHATSAPP_CERTIC`: sin ese número no aparece el botón de Ayuda.
 
-- Auth real: **teléfono + PIN de 6 dígitos**, cuentas creadas por admin (API admin de Supabase, sin SMS).
-- Camino a la app móvil: migrar la capa de datos a **PowerSync** (offline-first).
-
-### Ya implementado
-
-- **Lotes** (subdivisión de la finca) y asociación opcional de labores/costos/cosechas a un lote.
-- **Trazabilidad venta → cosecha**: cada venta puede enlazar su cosecha de origen.
-- **Compartir labor por WhatsApp**: botón en la Agenda que arma el mensaje (`lib/compartir.ts`) y abre `wa.me` con el texto precargado; si el backend está activo, incluye además el enlace público.
-- **Vista pública `/t#<token>`** (`components/VistaPublicaLabor.tsx` + `lib/publico.ts`): un trabajador sin cuenta abre el enlace y ve la labor en solo lectura. Alineada al contrato del esquema (`tarea_por_token`, `emitir_enlace`); al emitir y leer tokens usa las RPC del backend. El token viaja en el **hash** (`#`) para no quedar en logs del servidor. Funciona en cuanto exista el proyecto Supabase.
-- **Responsive móvil**: las tablas anchas (p. ej. Ventas) se desplazan en horizontal en pantallas pequeñas en lugar de aplastarse.
-- **Marketplace** (`components/Mercado*.tsx` + `lib/mercado.ts`, `lib/pedidos.ts`, `lib/logistica.ts`): vitrina pública para vender/comprar **productos agrícolas, agroquímicos y fincas**. Explorar con filtros por tipo y búsqueda; publicar con detalles; hacer pedidos (sin pago en la app). En cada pedido se ofrece la **logística de Certic** (el equipo cotiza el envío productor↔comprador). Contrato de backend en `../supabase/migrations/0002_marketplace.sql` (tablas `mercado_publicaciones`, `mercado_pedidos`, `mercado_logistica` con RLS pública de vitrina y función admin `cotizar_logistica`).
+El estado de cada requisito está en `../docs/auditoria-2026-12-28.md`.

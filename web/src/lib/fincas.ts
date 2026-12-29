@@ -33,6 +33,7 @@ export async function listarFincas(): Promise<Finca[]> {
 export async function crearFincaDeclarada(params: {
   nombre: string
   areaTareas: number
+  cultivoId?: string | null
 }): Promise<Finca> {
   const v = validarFinca(params)
   if (!v.ok) throw new Error(v.errores.join('. '))
@@ -41,6 +42,7 @@ export async function crearFincaDeclarada(params: {
     id: crypto.randomUUID(),
     productor_id: await uidActual(),
     nombre: params.nombre.trim(),
+    cultivo_id: params.cultivoId ?? null,
     metodo_captura: 'declarada' as const,
     area_declarada_tareas: params.areaTareas,
   }

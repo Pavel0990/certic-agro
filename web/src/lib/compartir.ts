@@ -1,4 +1,5 @@
-import type { Tarea } from './tareas'
+import { fechaCorta, mayuscula } from './reglas'
+import { ESTADOS_TAREA, type Tarea } from './tareas'
 
 /** Datos legibles para armar el mensaje de una labor. */
 export interface ContextoTarea {
@@ -11,6 +12,9 @@ export interface ContextoTarea {
   /** Enlace público (/t#<token>) para ver la labor sin cuenta. Opcional. */
   url?: string | null
 }
+
+/** WhatsApp de ayuda. Sin configurar, el botón de Ayuda no se muestra. */
+export const TELEFONO_CERTIC = import.meta.env.VITE_WHATSAPP_CERTIC as string | undefined
 
 /** Solo dígitos: wa.me exige el teléfono en formato internacional sin signos. */
 export function normalizarTelefono(telefono: string): string {
@@ -26,12 +30,12 @@ export function mensajeWhatsAppTarea(tarea: Tarea, ctx: ContextoTarea = {}): str
   const lineas: string[] = ['🌱 *CERTIC AGRO · Labor*']
 
   lineas.push(`• *${tarea.titulo}*`)
-  lineas.push(`• Labor: ${labor}`)
+  lineas.push(`• Labor: ${mayuscula(labor)}`)
   if (ctx.finca) lineas.push(`• Finca: ${ctx.finca}`)
   if (ctx.lote) lineas.push(`• Lote: ${ctx.lote}`)
-  lineas.push(`• Fecha: ${tarea.fecha_programada}`)
+  lineas.push(`• Fecha: ${fechaCorta(tarea.fecha_programada)}`)
   if (tarea.recurrencia_dias) lineas.push(`• Se repite cada ${tarea.recurrencia_dias} días`)
-  lineas.push(`• Estado: ${tarea.estado}`)
+  lineas.push(`• Estado: ${ESTADOS_TAREA[tarea.estado]}`)
   if (tarea.descripcion) lineas.push(`• Nota: ${tarea.descripcion}`)
   if (ctx.url) lineas.push(`• Ver: ${ctx.url}`)
 
@@ -46,4 +50,23 @@ export function enlaceWhatsApp(mensaje: string, telefono?: string): string {
   const texto = encodeURIComponent(mensaje)
   const tel = telefono ? normalizarTelefono(telefono) : ''
   return tel ? `https://wa.me/${tel}?text=${texto}` : `https://wa.me/?text=${texto}`
+}
+
+/**
+ * Abre WhatsApp con el texto que devuelva `preparar`. La pestaña se abre antes de
+ * esperar: si no, el navegador la bloquea por no venir directo del toque.
+ */
+export async function abrirWhatsApp(preparar: () => Promise<string | null>): Promise<void> {
+  const ventana = window.open('about:blank', '_blank')
+  const mensaje = await preparar()
+  if (mensaje === null) {
+    ventana?.close()
+    return
+  }
+  if (ventana) {
+    ventana.opener = null
+    ventana.location.href = enlaceWhatsApp(mensaje)
+  } else {
+    window.open(enlaceWhatsApp(mensaje), '_blank', 'noopener,noreferrer')
+  }
 }

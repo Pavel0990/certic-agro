@@ -1,13 +1,20 @@
+/* Tokens de mobile/src/theme, que a su vez salen de diseno/. */
 :root {
-  --verde: #1e6b3f;
-  --verde-osc: #14502e;
-  --tinta: #111111;
-  --gris: #5b625d;
-  --borde: #dcdedb;
   --fondo: #eeeeec;
+  --superficie: #fff;
+  --tenue: #f6f6f4;
+  --tinta: #111;
+  --secundario: #5a5a57;
+  --inactivo: #bdbdb8;
+  --verde: #1e6b3f;
+  --verde-fondo: #e3efe6;
   --lima: #c9f05b;
-  --rojo: #b42318;
-  font-family: 'Plus Jakarta Sans Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --atencion: #9a4a0c;
+  --atencion-fondo: #fcebdd;
+  --alerta: #a8261b;
+  --alerta-fondo: #fbe3e1;
+  --suave: cubic-bezier(0.2, 0.8, 0.2, 1);
+  font-family: 'Plus Jakarta Sans Variable', system-ui, sans-serif;
   color: var(--tinta);
 }
 
@@ -15,20 +22,64 @@
   box-sizing: border-box;
 }
 
-html,
-body,
-#root {
+body {
   margin: 0;
-  padding: 0;
-  min-height: 100vh;
+  background: var(--fondo);
+  font-size: 16px;
+  line-height: 1.4;
 }
 
 button,
 input,
-select {
-  font-family: inherit;
+textarea {
+  font: inherit;
+  color: inherit;
 }
 
-body {
-  background: var(--fondo);
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  text-align: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+h1,
+h2,
+p,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+h1 {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+strong {
+  font-weight: 600;
+}
+
+p {
+  color: var(--secundario);
+}
+
+:focus-visible {
+  outline: 3px solid var(--verde);
+  outline-offset: 2px;
 }

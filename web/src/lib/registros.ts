@@ -1,16 +1,24 @@
 import { supabase } from './supabase'
 
-/**
- * Quita un registro de las listas (borrado suave: queda archivado, no se elimina).
- * Las labores no llevan `revision`; el resto sí, y sube en 1 con cada cambio.
- */
-export async function quitarRegistro(
-  tabla: 'tareas' | 'costos' | 'cosechas' | 'ventas',
-  id: string,
-  revisionActual?: number,
+type TablaEditable = 'fincas' | 'lotes' | 'tareas' | 'costos' | 'cosechas' | 'ventas'
+
+/** Las labores no llevan `revision` (gana el último cambio); el resto sube en 1. */
+export async function actualizarRegistro(
+  tabla: TablaEditable,
+  fila: { id: string; revision?: number },
+  cambios: Record<string, unknown>,
 ): Promise<void> {
-  const cambios: Record<string, unknown> = { deleted_at: new Date().toISOString() }
-  if (revisionActual !== undefined) cambios.revision = revisionActual + 1
-  const { error } = await supabase.from(tabla).update(cambios).eq('id', id)
+  const { error } = await supabase
+    .from(tabla)
+    .update(fila.revision === undefined ? cambios : { ...cambios, revision: fila.revision + 1 })
+    .eq('id', fila.id)
   if (error) throw error
+}
+
+/** Borrado suave: deja de verse, pero queda guardado. */
+export function quitarRegistro(
+  tabla: TablaEditable,
+  fila: { id: string; revision?: number },
+): Promise<void> {
+  return actualizarRegistro(tabla, fila, { deleted_at: new Date().toISOString() })
 }

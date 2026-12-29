@@ -83,21 +83,6 @@ export async function crearVenta(params: {
   if (error) throw error
 }
 
-/** Suma un cobro a una venta que quedó debiendo. */
-export async function registrarCobro(v: Venta, monto: number, fecha: string): Promise<void> {
-  if (!Number.isFinite(monto) || monto <= 0) throw new Error('El cobro debe ser mayor que 0')
-  if (monto > porCobrar(v)) throw new Error('El cobro no puede superar lo que falta por cobrar')
-  const { error } = await supabase
-    .from('ventas')
-    .update({
-      monto_cobrado: redondearDinero(Number(v.monto_cobrado) + monto),
-      fecha_ultimo_cobro: fecha,
-      revision: v.revision + 1,
-    })
-    .eq('id', v.id)
-  if (error) throw error
-}
-
 /** Texto de trazabilidad de la cosecha enlazada a una venta, o '—' si no hay. */
 export function origenVenta(v: Pick<Venta, 'cosechas'>): string {
   return v.cosechas ? etiquetaCosecha(v.cosechas) : '—'

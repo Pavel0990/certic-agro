@@ -1,37 +1,35 @@
 import { useEffect, useState } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { supabase } from './lib/supabase'
 import { esRutaPublica } from './lib/publico'
-import { Login } from './components/Login'
-import { Inicio } from './components/Inicio'
-import { VistaPublicaLabor } from './components/VistaPublicaLabor'
+import { supabase } from './lib/supabase'
+import { AppConSesion } from './pantallas/App'
+import { Login } from './pantallas/Login'
+import { VistaPublicaLabor } from './pantallas/VistaPublicaLabor'
+import { Aviso } from './ui/Aviso'
 import './App.css'
 
 export default function App() {
-  const [session, setSession] = useState<Session | null>(null)
-  const [listo, setListo] = useState(false)
+  // La ruta pública /t#<token> no depende de la sesión.
+  if (esRutaPublica(window.location.pathname)) return <VistaPublicaLabor />
+  return (
+    <>
+      <ConSesion />
+      <Aviso />
+    </>
+  )
+}
 
-  // Ruta pública /t/<token>: no depende de sesión ni de configuración.
-  const rutaPublica = esRutaPublica(window.location.pathname)
+function ConSesion() {
+  // undefined = todavía no se sabe si hay sesión.
+  const [session, setSession] = useState<Session | null | undefined>()
 
   useEffect(() => {
-    if (rutaPublica) {
-      setListo(true)
-      return
-    }
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
-      setListo(true)
-    })
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s)
-    })
-    return () => sub.subscription.unsubscribe()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    void supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data } = supabase.auth.onAuthStateChange((_evento, s) => setSession(s))
+    return () => data.subscription.unsubscribe()
   }, [])
 
-  if (rutaPublica) return <VistaPublicaLabor />
-  if (!listo) return <div className="card">Cargando…</div>
+  if (session === undefined) return <main className="pantalla suelta">Cargando…</main>
   if (!session) return <Login />
-  return <Inicio session={session} />
+  return <AppConSesion key={session.user.id} session={session} />
 }

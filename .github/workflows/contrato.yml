@@ -74,3 +74,12 @@ jobs:
             exit 1
           fi
           echo "El control negativo falló en T19, como debe."
+
+      - name: Aplicar el mercado (0002 en adelante)
+        run: |
+          for f in supabase/migrations/000[2-9]_*.sql; do
+            psql -X -v ON_ERROR_STOP=1 -f "$f"
+          done
+
+      - name: Correr las 17 pruebas del mercado
+        run: psql -X -v ON_ERROR_STOP=1 -f supabase/tests/mercado.sql

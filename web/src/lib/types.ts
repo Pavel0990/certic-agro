@@ -21,6 +21,9 @@ export interface Perfil {
   id: string
   nombre: string
   telefono: string | null
+  provincia: string | null
+  municipio: string | null
   rol: 'productor' | 'suplidor' | 'comprador' | 'admin'
   verificado: boolean
+  terminos_version: string | null
 }

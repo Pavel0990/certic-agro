@@ -20,6 +20,9 @@ function tarea(parcial: Partial<Tarea> = {}): Tarea {
     recurrencia_dias: null,
     serie_id: null,
     completada_at: null,
+    asignado_a: null,
+    created_at: '2026-12-20T12:00:00Z',
+    updated_at: '2026-12-20T12:00:00Z',
     tipos_labor: { nombre: 'Fumigación' },
     ...parcial,
   }
@@ -37,8 +40,8 @@ describe('mensajeWhatsAppTarea', () => {
     const m = mensajeWhatsAppTarea(tarea())
     expect(m).toContain('*Fumigar*')
     expect(m).toContain('Labor: Fumigación')
-    expect(m).toContain('Fecha: 2026-12-22')
-    expect(m).toContain('Estado: pendiente')
+    expect(m).toContain('Fecha: mar 22 dic')
+    expect(m).toContain('Estado: Pendiente')
   })
 
   it('omite finca y lote cuando no se dan; no deja líneas vacías', () => {

@@ -14,8 +14,18 @@ export class ErrorLocal extends Error {
 
 const DE_FINCA: Tabla[] = ['lotes', 'tareas', 'costos', 'cosechas', 'ventas']
 const DEL_PRODUCTOR: Tabla[] = ['fincas', ...DE_FINCA]
-const CON_REVISION: Tabla[] = ['fincas', 'lotes', 'costos', 'cosechas', 'ventas']
+const CON_REVISION: Tabla[] = [
+  'fincas',
+  'lotes',
+  'costos',
+  'cosechas',
+  'ventas',
+  'mercado_publicaciones',
+  'mercado_pedidos',
+]
 const CATALOGOS: Tabla[] = ['cultivos', 'tipos_labor', 'unidades']
+
+const COLUMNAS_PERFIL = ['nombre', 'telefono', 'provincia', 'municipio']
 
 const redondear = (n: number) => Math.round(n * 100 + 1e-6) / 100
 const permiso = () => new ErrorLocal('Sin permiso', '42501')
@@ -36,6 +46,7 @@ export function puedeVer(db: BaseLocal, tabla: Tabla, f: Fila, uid: string | nul
 }
 
 function puedeEditar(tabla: Tabla, f: Fila, uid: string): boolean {
+  if (tabla === 'perfiles') return f.id === uid
   if (DEL_PRODUCTOR.includes(tabla)) return f.productor_id === uid
   if (tabla === 'mercado_publicaciones') return f.vendedor_id === uid
   if (tabla === 'mercado_pedidos') return f.vendedor_id === uid || f.comprador_id === uid
@@ -64,7 +75,16 @@ function revisarFila(db: BaseLocal, tabla: Tabla, f: Fila) {
   }
 
   if (tabla === 'tareas' && !t.tipos_labor.some((x) => x.id === f.tipo_labor_id)) throw referencia()
-  if (tabla === 'costos' && !((f.monto as number) >= 0)) throw check()
+  if (tabla === 'costos') {
+    if (!((f.monto as number) >= 0)) throw check()
+    if (f.tarea_id) {
+      const labor = t.tareas.find((x) => x.id === f.tarea_id && x.finca_id === f.finca_id)
+      if (!labor) throw referencia()
+      if (f.lote_id && f.lote_id !== labor.lote_id)
+        throw new ErrorLocal('El lote del gasto no coincide con el lote de la labor')
+      f.lote_id = labor.lote_id
+    }
+  }
   if (tabla === 'cosechas' || tabla === 'ventas') {
     if (!((f.cantidad as number) > 0)) throw check()
     if (!t.unidades.some((x) => x.id === f.unidad_id)) throw referencia()
@@ -88,6 +108,8 @@ function completarMercado(db: BaseLocal, tabla: Tabla, f: Fila, uid: string) {
     if (pub.estado !== 'activa') throw new ErrorLocal('La publicación no está activa')
     if (pub.vendedor_id === f.comprador_id)
       throw new ErrorLocal('No puedes pedir tu propia publicación')
+    if (pub.cantidad_disponible != null && (f.cantidad as number) > (pub.cantidad_disponible as number))
+      throw new ErrorLocal('No hay tanta cantidad disponible')
     f.vendedor_id = pub.vendedor_id
   }
   if (tabla === 'mercado_logistica') {
@@ -100,6 +122,25 @@ function completarMercado(db: BaseLocal, tabla: Tabla, f: Fila, uid: string) {
     f.comprador_id = pedido.comprador_id
     f.vendedor_id = pedido.vendedor_id
   }
+}
+
+/** Quién puede mover cada estado del mercado (migración 0004). */
+function revisarEstado(tabla: Tabla, f: Fila, nueva: Fila, uid: string) {
+  if (nueva.estado === f.estado) return
+  const paso = `${f.estado}>${nueva.estado}`
+  if (tabla === 'mercado_pedidos') {
+    const permitidos =
+      uid === f.vendedor_id
+        ? ['pendiente>aceptado', 'pendiente>rechazado', 'aceptado>completado']
+        : ['pendiente>cancelado']
+    if (!permitidos.includes(paso))
+      throw new ErrorLocal('Ese cambio no está permitido en este pedido')
+  }
+  if (
+    tabla === 'mercado_logistica' &&
+    !['solicitada>cancelada', 'cotizada>cancelada'].includes(paso)
+  )
+    throw new ErrorLocal('Solo el equipo Certic puede cambiar el estado del envío')
 }
 
 const POR_DEFECTO: Partial<Record<Tabla, Record<string, unknown>>> = {
@@ -129,7 +170,7 @@ export function insertarFila(
   completarMercado(db, tabla, f, uid)
   // En un pedido, solo el comprador puede crearlo.
   const duenio = tabla === 'mercado_pedidos' ? f.comprador_id === uid : puedeEditar(tabla, f, uid)
-  if (!duenio) throw permiso()
+  if (!duenio || tabla === 'perfiles') throw permiso()
   if (db.tablas[tabla].some((x) => x.id === f.id)) throw new ErrorLocal('Duplicado', '23505')
   revisarFila(db, tabla, f)
   db.tablas[tabla].push(f)
@@ -145,14 +186,28 @@ export function actualizarFila(
 ) {
   // Como en RLS: lo ajeno no da error, simplemente no se toca.
   if (!uid || !puedeEditar(tabla, f, uid)) return
+  if (tabla === 'perfiles' && Object.keys(cambios).some((c) => !COLUMNAS_PERFIL.includes(c)))
+    throw permiso()
   const nueva: Fila = { ...f, ...cambios, id: f.id, updated_at: new Date().toISOString() }
   if (!puedeEditar(tabla, nueva, uid)) throw permiso()
   if (CON_REVISION.includes(tabla) && nueva.revision !== (f.revision as number) + 1)
     throw new ErrorLocal('Conflicto de revisión', '40001')
   if (DEL_PRODUCTOR.includes(tabla) && f.deleted_at && !nueva.deleted_at)
     throw new ErrorLocal('Registro archivado: no se puede reactivar desde la app')
+  revisarEstado(tabla, f, nueva, uid)
   revisarFila(db, tabla, nueva)
   Object.assign(f, nueva)
+  // Sin pedido no hay envío (migración 0004).
+  if (tabla === 'mercado_pedidos' && ['rechazado', 'cancelado'].includes(f.estado as string)) {
+    const envio = db.tablas.mercado_logistica.find((l) => l.pedido_id === f.id)
+    if (envio && ['solicitada', 'cotizada'].includes(envio.estado as string))
+      envio.estado = 'cancelada'
+  }
+}
+
+export function aceptarTerminosLocal(db: BaseLocal, version: string, uid: string | null) {
+  const f = db.tablas.perfiles.find((p) => p.id === uid)
+  if (f) Object.assign(f, { terminos_version: version, terminos_at: new Date().toISOString() })
 }
 
 export function cotizar(

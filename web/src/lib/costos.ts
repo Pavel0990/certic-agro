@@ -40,6 +40,7 @@ export async function listarCostos(fincaId: string): Promise<Costo[]> {
 export async function crearCosto(params: {
   fincaId: string
   loteId?: string | null
+  tareaId?: string | null
   categoria: string
   monto: number
   fecha: string
@@ -53,6 +54,7 @@ export async function crearCosto(params: {
     productor_id: await uidActual(),
     finca_id: params.fincaId,
     lote_id: params.loteId || null,
+    tarea_id: params.tareaId || null,
     categoria: params.categoria as CategoriaCosto,
     monto: params.monto,
     fecha: params.fecha,

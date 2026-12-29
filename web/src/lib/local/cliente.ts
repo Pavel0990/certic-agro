@@ -4,6 +4,7 @@
 import { baseInicial, type BaseLocal, type Fila, type Tabla } from './datos'
 import {
   ErrorLocal,
+  aceptarTerminosLocal,
   actualizarFila,
   cotizar,
   esAdminLocal,
@@ -253,10 +254,12 @@ export function crearClienteLocal(almacen: Almacen) {
           if (nombre === 'es_admin') return esAdminLocal(db, uid)
           if (nombre === 'cotizar_logistica')
             return cotizar(db, args as Parameters<typeof cotizar>[1], uid)
+          if (nombre === 'aceptar_terminos')
+            return aceptarTerminosLocal(db, (args as { p_version: string }).p_version, uid)
           // Los enlaces públicos necesitan servidor: desde otro teléfono no abrirían.
           throw new ErrorLocal('Esta función necesita el servidor')
         },
-        nombre === 'cotizar_logistica',
+        nombre !== 'es_admin',
       )
     },
   }

@@ -5,8 +5,8 @@ import { crearFincaDeclarada, archivarFinca, listarFincas } from '../fincas'
 import { completarTarea, crearTarea, emitirEnlaceTarea, listarTareas } from '../tareas'
 import { crearCosecha, listarCosechas } from '../cosechas'
 import { crearCosto, listarCostos } from '../costos'
-import { crearVenta, listarVentas, porCobrar, registrarCobro } from '../ventas'
-import { quitarRegistro } from '../registros'
+import { crearVenta, listarVentas, porCobrar } from '../ventas'
+import { actualizarRegistro, quitarRegistro } from '../registros'
 import { crearPublicacion, listarPublicaciones, misPublicaciones } from '../mercado'
 import { cambiarEstadoPedido, crearPedido, misPedidos, pedidosRecibidos } from '../pedidos'
 import { misSolicitudesLogistica, solicitarLogistica } from '../logistica'
@@ -73,17 +73,20 @@ describe('modo prototipo: finca', () => {
     const [v] = await listarVentas(finca.id)
     expect(v.total).toBe(435)
     expect(v.cosechas?.cantidad).toBe(5)
-    await expect(registrarCobro(v, 401, hoy)).rejects.toThrow('superar')
-    await registrarCobro(v, 400, hoy)
+    const cobro = { fecha_ultimo_cobro: hoy }
+    await expect(
+      actualizarRegistro('ventas', v, { ...cobro, monto_cobrado: 436 }),
+    ).rejects.toMatchObject({ code: '23514' })
+    await actualizarRegistro('ventas', v, { ...cobro, monto_cobrado: 435 })
     expect(porCobrar((await listarVentas(finca.id))[0])).toBe(0)
-    await expect(registrarCobro(v, 1, hoy)).rejects.toMatchObject({ code: '40001' })
+    await expect(actualizarRegistro('ventas', v, { comprador: 'Y' })).rejects.toMatchObject({ code: '40001' })
   })
 
   it('quita registros y no acepta nada en una finca archivada', async () => {
     const gasto = { fincaId: finca.id, categoria: 'otro', monto: 10, fecha: hoy }
     await crearCosto(gasto)
     const [c] = await listarCostos(finca.id)
-    await quitarRegistro('costos', c.id, c.revision)
+    await quitarRegistro('costos', c)
     expect(await listarCostos(finca.id)).toEqual([])
     await archivarFinca(finca.id, finca.revision)
     expect(await listarFincas()).toEqual([])
@@ -104,9 +107,9 @@ describe('modo prototipo: cuentas', () => {
 describe('modo prototipo: mercado', () => {
   it('va de la publicación al envío cotizado con tres cuentas', async () => {
     await entrar('productor@ejemplo.com')
-    await crearPublicacion({ tipo: 'producto', titulo: 'Yuca fresca', precio: 100 })
-    const [pub] = await listarPublicaciones({ texto: 'yuca, (fresca' }).then((r) =>
-      r.length ? r : listarPublicaciones({ texto: 'YUCA' }),
+    await crearPublicacion({ tipo: 'producto', titulo: 'Auyama fresca', precio: 100 })
+    const [pub] = await listarPublicaciones({ texto: 'auyama, (fresca' }).then((r) =>
+      r.length ? r : listarPublicaciones({ texto: 'AUYAMA' }),
     )
     await expect(crearPedido({ publicacionId: pub.id, cantidad: 1 })).rejects.toMatchObject({
       message: 'No puedes pedir tu propia publicación',
@@ -114,6 +117,10 @@ describe('modo prototipo: mercado', () => {
 
     await entrar('comprador@ejemplo.com')
     const pedidoId = await crearPedido({ publicacionId: pub.id, cantidad: 3, quiereLogistica: true })
+    const [mio] = await misPedidos()
+    await expect(cambiarEstadoPedido(mio.id, 'aceptado', mio.revision)).rejects.toMatchObject({
+      message: 'Ese cambio no está permitido en este pedido',
+    })
     await solicitarLogistica({ pedidoId, origen: 'Mao', destino: 'Santiago' })
     expect(await esAdmin()).toBe(false)
     const [solicitud] = await misSolicitudesLogistica()
@@ -124,7 +131,7 @@ describe('modo prototipo: mercado', () => {
     await entrar('equipo@ejemplo.com')
     expect(await esAdmin()).toBe(true)
     const [s] = await listarLogisticaAdmin()
-    expect(s.mercado_pedidos?.mercado_publicaciones?.titulo).toBe('Yuca fresca')
+    expect(s.mercado_pedidos?.mercado_publicaciones?.titulo).toBe('Auyama fresca')
     await cotizarLogistica(s.id, 2500)
 
     await entrar('productor@ejemplo.com')
@@ -135,6 +142,17 @@ describe('modo prototipo: mercado', () => {
     await entrar('comprador@ejemplo.com')
     expect((await misPedidos())[0].estado).toBe('aceptado')
     expect((await misSolicitudesLogistica())[0].costo_estimado).toBe(2500)
+  })
+})
+
+describe('modo prototipo: pedido cancelado', () => {
+  it('cancela también su envío', async () => {
+    await entrar('comprador@ejemplo.com')
+    const pedidoId = await crearPedido({ publicacionId: 'ej-pub-1', cantidad: 2 })
+    await solicitarLogistica({ pedidoId, origen: 'Mao', destino: 'Santiago' })
+    const [p] = await misPedidos()
+    await cambiarEstadoPedido(p.id, 'cancelado', p.revision)
+    expect((await misSolicitudesLogistica())[0].estado).toBe('cancelada')
   })
 })
 
